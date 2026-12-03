@@ -1,7 +1,9 @@
 package models.exceptions;
 
 public class InsufficientfundsException extends Exception {
-    //@ pure
+    /*@ public normal_behavior
+      @ pure
+      @*/
     public InsufficientfundsException(String message) {
         super(message);
     }

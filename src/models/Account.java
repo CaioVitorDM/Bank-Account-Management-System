@@ -19,14 +19,17 @@ public abstract class Account {
 
   //@ public invariant accountNumber != null;
   //@ public invariant customer != null;
+  //@ public invariant balance > Double.NEGATIVE_INFINITY;
   //@ public invariant status != null;
   //@ public static invariant accountCounter >= 0;
   //@ public invariant !Double.isNaN(balance);
+  //@ public invariant \invariant_for(customer);
   
   /*@ public normal_behavior
     @ requires accountNumber != null && accountType != null && accountHolder != null;
     @ requires initialDeposit >= 0;
     @ requires accountCounter < Integer.MAX_VALUE;
+    @ requires \invariant_for(accountHolder);
     @ assignable accountCounter;
     @ ensures this.accountNumber == accountNumber;
     @ ensures this.customer == accountHolder;
@@ -61,44 +64,60 @@ public abstract class Account {
     return customer;
   }
 
-  //@ requires customer != null;
-  //@ assignable this.customer;
-  //@ ensures this.customer == customer;
+  /*@ public normal_behavior
+  @   requires customer != null && \invariant_for(customer);
+  @   assignable this.customer;
+  @   ensures this.customer == customer;
+  @*/
   public void setCustomer(Customer customer) {
     this.customer = customer;
   }
 
-  //@ ensures \result == balance;
-  //@ pure
+  /*@ public normal_behavior
+  @ ensures \result == balance;
+  @ pure
+  @*/
   public double getBalance() {
     return balance;
   }
 
-  //@ requires balance >= 0;
-  //@ assignable this.balance;
-  //@ ensures this.balance == balance;
+  /*@ public normal_behavior
+  @   requires balance > Double.NEGATIVE_INFINITY;
+  @   assignable this.balance;
+  @   ensures this.balance == balance;
+  @*/
   public void setBalance(double balance) {
     this.balance = balance;
   }
 
 
-/*@ protected normal_behavior
+    /*@ 
+    @ protected normal_behavior
+    @   requires customer != null;
+    @   requires !Double.isNaN(amount);
     @   requires amount <= customer.getTransactionLimit();
     @   assignable \nothing;
+    @
     @ also
+    @
     @ protected exceptional_behavior
+    @   requires customer != null;
+    @   requires !Double.isNaN(amount);
     @   requires amount > customer.getTransactionLimit();
-    @   signals (InvalidAmountException e) true;
-  @*/
-  protected void checkTransactionLimit(double amount) throws InvalidAmountException {
-    double limit = customer.getTransactionLimit();
-    if (amount > limit) {
-      throw new InvalidAmountException(
-          "Transaction amount of $" + String.format("%.2f", amount) +
-              " exceeds the " + customer.getCustomerType() +
-              " customer limit of $" + String.format("%.2f", limit));
+    @   assignable \nothing;
+    @   signals_only InvalidAmountException;
+    @*/
+    protected void checkTransactionLimit(double amount)
+            throws InvalidAmountException {
+
+        double limit = customer.getTransactionLimit();
+
+        if (amount > limit) {
+            throw new InvalidAmountException(
+                "Transaction amount exceeds customer transaction limit."
+            );
+        }
     }
-  }
 
   //@ ensures \result == status;
   //@ pure
@@ -119,8 +138,10 @@ public abstract class Account {
     return accountCounter;
   }
 
-  //@ ensures \result == customer;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result == customer;
+  @ pure
+  @*/
   public Customer getAccountHolder() {
     return customer;
   }
@@ -137,17 +158,30 @@ public abstract class Account {
         '}';
   }
 
-  //@ pure
+  //@ assignable System.out.outputText;
   public abstract void displayAccountDetails();
 
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result != null;
+  @ pure
+  @*/
   public abstract String getAccountType();
 
-  //@ requires amount > 0;
-  //@ assignable this.balance;
-  //@ ensures this.balance == \old(this.balance) + amount;
-  //@ signals_only InvalidAmountException;
-  public abstract void deposit(double amount) throws InvalidAmountException;
+    /*@ 
+    @ public normal_behavior
+    @   requires amount > 0;
+    @   requires !Double.isNaN(amount);
+    @   requires amount <= customer.getTransactionLimit();
+    @   assignable this.balance;
+    @   ensures this.balance == \old(this.balance) + amount;
+    @ also
+    @ public exceptional_behavior
+    @   requires amount <= 0 || amount > customer.getTransactionLimit()
+    @            || Double.isNaN(amount);
+    @   assignable \nothing;
+    @   signals_only InvalidAmountException;
+    @*/
+    public abstract void deposit(double amount) throws InvalidAmountException;
 
   //@ requires amount > 0;
   //@ assignable this.balance;
@@ -181,8 +215,9 @@ public abstract class Account {
         status);
   }
 
-  //@ ensures \result != null;
-  //@ pure
+  /*@ ensures \result != null;
+  @ pure
+  @*/
   public String getAccountDetails() {
     return "  Account Number: " + accountNumber +
         "\n  Account Type: " + getAccountType() +
