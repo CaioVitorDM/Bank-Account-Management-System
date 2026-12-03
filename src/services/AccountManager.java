@@ -11,17 +11,14 @@ import java.util.stream.Collectors;
 
 public class AccountManager {
     private final Map<String, Account> accountsMap;
-//    private Map<String, Account> accountMap = new
-    //Use the map interface instead
-    private static int accountCount;
     private final FileOperations fileOps = new FileOperations();
-    
+
     public AccountManager() {
         this.accountsMap = new HashMap<>();
     }
-    
+
     public String generateAccountNumber() {
-        return "ACC" + String.format("%03d", accountCount + 1);
+        return "ACC" + String.format("%03d", accountsMap.size() + 1);
     }
     
     public void addAccount(Account account) {
@@ -35,7 +32,6 @@ public class AccountManager {
      */
     public void addAccount(Account account, boolean writeToFile) {
         accountsMap.put(account.getAccountNumber(), account);
-        accountCount++;
         if (writeToFile) {
             fileOps.writeAccountToFile(account);
         }
@@ -46,7 +42,7 @@ public class AccountManager {
     }
     
     public int getAccountCount() {
-        return accountCount;
+        return accountsMap.size();
     }
     
     public Account getAccountByIndex(int index) {
@@ -58,7 +54,7 @@ public class AccountManager {
     }
     
    public void viewAllAccounts() {
-        if (accountCount == 0) {
+        if (accountsMap.isEmpty()) {
             System.out.println("No accounts found.");
             return;
         }
@@ -76,8 +72,8 @@ public class AccountManager {
                     System.out.println("─".repeat(85));
                 });
         
-        System.out.println("\nTotal Accounts: " + accountCount);
-        System.out.println("Total Bank Balance: $" + String.format("%,.2f", getTotalBalance()));
+        System.out.println("\nTotal Accounts: " + accountsMap.size());
+        System.out.println("Total Bank Balance: $" + String.format(java.util.Locale.US, "%,.2f", getTotalBalance()));
     }
     
     public double getTotalBalance() {
@@ -120,9 +116,27 @@ public class AccountManager {
             throw new IllegalArgumentException("Destination account not found: " + toAccountNumber);
         }
 
-        // Perform transfer
-        fromAccount.withdraw(amount);
-        toAccount.deposit(amount);
+        if (fromAccount == toAccount) {
+            throw new IllegalArgumentException("Cannot transfer to the same account.");
+        }
+
+        Account first = fromAccountNumber.compareTo(toAccountNumber) < 0 ? fromAccount : toAccount;
+        Account second = first == fromAccount ? toAccount : fromAccount;
+
+        synchronized (first) {
+            synchronized (second) {
+                fromAccount.withdraw(amount);
+                try {
+                    toAccount.deposit(amount);
+                } catch (InvalidAmountException | RuntimeException e) {
+                    fromAccount.setBalance(fromAccount.getBalance() + amount);
+                    throw e;
+                }
+            }
+        }
+
+        fileOps.updateAccountBalance(fromAccount);
+        fileOps.updateAccountBalance(toAccount);
     }
 
     public List<Account> filterAccountsByType(String accountType) {
@@ -135,7 +149,7 @@ public class AccountManager {
     public List<Account> filterAccountsByBalanceRange(double minBalance, double maxBalance) {
         return accountsMap.values().stream()
                 .filter(account -> account.getBalance() >= minBalance && account.getBalance() <= maxBalance)
-                .sorted(Comparator.comparing(Account::getBalance).reversed())
+                .sorted(Comparator.comparingDouble(Account::getBalance).reversed())
                 .collect(Collectors.toList());
     }
 
@@ -161,13 +175,13 @@ public class AccountManager {
 
     public Account getAccountWithHighestBalance() {
         return accountsMap.values().stream()
-                .max(Comparator.comparing(Account::getBalance))
+                .max(Comparator.comparingDouble(Account::getBalance))
                 .orElse(null);
     }
 
     public Account getAccountWithLowestBalance() {
         return accountsMap.values().stream()
-                .min(Comparator.comparing(Account::getBalance))
+                .min(Comparator.comparingDouble(Account::getBalance))
                 .orElse(null);
     }
 

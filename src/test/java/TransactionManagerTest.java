@@ -145,7 +145,7 @@ class TransactionManagerTest {
             1100.0
         );
 
-        assertEquals(Transaction.TransactionStatus.PENDING, transaction.status);
+        assertEquals(Transaction.TransactionStatus.PENDING, transaction.getStatus());
     }
 
     @Test
@@ -161,7 +161,7 @@ class TransactionManagerTest {
         );
 
         transaction.setStatus(Transaction.TransactionStatus.COMPLETED);
-        assertEquals(Transaction.TransactionStatus.COMPLETED, transaction.status);
+        assertEquals(Transaction.TransactionStatus.COMPLETED, transaction.getStatus());
     }
 
     @Test
@@ -177,7 +177,7 @@ class TransactionManagerTest {
         );
 
         transaction.setStatus(Transaction.TransactionStatus.FAILED);
-        assertEquals(Transaction.TransactionStatus.FAILED, transaction.status);
+        assertEquals(Transaction.TransactionStatus.FAILED, transaction.getStatus());
     }
 
 

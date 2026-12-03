@@ -32,3 +32,5 @@ bin/
 target/
 *.class
 *.txt
+
+!jml/*.txt

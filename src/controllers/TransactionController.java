@@ -11,11 +11,13 @@ import services.TransactionManager;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Scanner;
+import utils.FileOperations;
 
 public class TransactionController {
     private TransactionManager transactionManager;
     private AccountManager accountManager;
     private Scanner scanner = new Scanner(System.in);
+    private final FileOperations fileOps = new FileOperations();
 
     public TransactionController(AccountManager accountManager, TransactionManager transactionManager) {
         this.accountManager = accountManager;
@@ -65,6 +67,7 @@ public class TransactionController {
             if(confirm){
                 try {
                     account.deposit(amount);
+                    fileOps.updateAccountBalance(account);
                     double balanceAfter = account.getBalance();
                     Transaction transaction = new Transaction(account, amount, transactionType, transactionId, date, balanceAfter);
                     transaction.setStatus(Transaction.TransactionStatus.COMPLETED);
@@ -105,6 +108,7 @@ public class TransactionController {
             if(confirm){
                 try {
                     account.withdraw(amount);
+                    fileOps.updateAccountBalance(account);
                     double balanceAfter = account.getBalance();
                     Transaction transaction = new Transaction(account, amount, transactionType, transactionId, date, balanceAfter);
                     transaction.setStatus(Transaction.TransactionStatus.COMPLETED);
@@ -157,14 +161,11 @@ public class TransactionController {
             
             if(confirm){
                 try {
-                    // Withdraw from sender
-                    account.withdraw(amount);
+                    accountManager.transfer(account.getAccountNumber(), toAccountNumber, amount);
+
                     double fromBalanceAfter = account.getBalance();
-                    
-                    // Deposit to recipient
-                    toAccount.deposit(amount);
                     double toBalanceAfter = toAccount.getBalance();
-                    
+
                     String withdrawTxnId = transactionManager.generateTransactionId();
                     Transaction withdrawTxn = new Transaction(account, amount, TransactionType.TRANSFER, withdrawTxnId, date, fromBalanceAfter);
                     withdrawTxn.setStatus(Transaction.TransactionStatus.COMPLETED);
@@ -275,7 +276,7 @@ public class TransactionController {
                 t.getTransactionType(),
                 t.getAmount(),
                 t.getDate(),
-                t.status));
+                t.getStatus()));
         System.out.println("─".repeat(100));
     }
 
@@ -320,7 +321,7 @@ public class TransactionController {
                 t.getTransactionType(),
                 t.getAmount(),
                 t.getDate(),
-                t.status));
+                t.getStatus()));
         System.out.println("─".repeat(100));
         System.out.println("Total Transactions: " + filtered.size());
     }
@@ -347,7 +348,7 @@ public class TransactionController {
                 t.getTransactionType(),
                 t.getAmount(),
                 t.getDate(),
-                t.status));
+                t.getStatus()));
         System.out.println("─".repeat(100));
         System.out.println("Total Transactions: " + filtered.size());
     }

@@ -43,6 +43,9 @@ public class ValidationUtils {
             case String:
                 return input != null && !input.trim().isEmpty();
             case Integer:
+                if (input == null) {
+                    return false;
+                }
                 try {
                     Integer.parseInt(input.trim());
                     return true;
@@ -77,7 +80,7 @@ public class ValidationUtils {
     }
     
     public static boolean isValidManagerId(String managerId) {
-        return managerId != null && managerId.matches("MGR\\d{3}");
+        return managerId != null && managerId.matches("MGR\\d{5}");
     }
     
     public static String getAccountNumberInput(Scanner scanner, String prompt) {
@@ -98,7 +101,7 @@ public class ValidationUtils {
             if (isValidManagerId(input)) {
                 return input;
             }
-            System.out.println("✗ Invalid manager ID. Format: MGR### (e.g., MGR001)");
+            System.out.println("✗ Invalid manager ID. Format: MGR##### (e.g., MGR00001)");
         }
     }
     
