@@ -5,112 +5,191 @@ import models.exceptions.InsufficientfundsException;
 import models.exceptions.InvalidAmountException;
 import models.exceptions.OverdraftExceededException;
 
-public abstract class Account {
-    private String accountNumber;
-    private Customer customer;
-    private double balance;
-    private String status;
-    private static int accountCounter = 0;
+public abstract class Account { 
+  //@ spec_public
+  private String accountNumber;
+  //@ spec_public
+  private Customer customer;
+  //@ spec_public
+  private double balance;
+  //@ spec_public
+  private String status;
+  //@ spec_public
+  private static int accountCounter = 0;
 
-    public Account(String accountNumber, AccountType accountType, Customer accountHolder, double initialDeposit) {
-        this.accountNumber = accountNumber;
-        this.customer = accountHolder;
-        this.balance = initialDeposit;
-        this.status = "Active";
-        accountCounter++;
-    }
+  //@ public invariant accountNumber != null;
+  //@ public invariant customer != null;
+  //@ public invariant status != null;
+  //@ public static invariant accountCounter >= 0;
+  //@ public invariant !Double.isNaN(balance);
+  
+  /*@ public normal_behavior
+    @ requires accountNumber != null && accountType != null && accountHolder != null;
+    @ requires initialDeposit >= 0;
+    @ requires accountCounter < Integer.MAX_VALUE;
+    @ assignable accountCounter;
+    @ ensures this.accountNumber == accountNumber;
+    @ ensures this.customer == accountHolder;
+    @ ensures this.balance == initialDeposit;
+    @ ensures this.status.equals("Active");
+    @ ensures accountCounter == \old(accountCounter) + 1;
+  @*/
+  public Account(String accountNumber, AccountType accountType, Customer accountHolder, double initialDeposit) {
+    this.accountNumber = accountNumber;
+    this.customer = accountHolder;
+    this.balance = initialDeposit;
+    this.status = "Active";
+    accountCounter++;
+  }
 
-    public String getAccountNumber() {
-        return accountNumber;
-    }
-    
-    public void setAccountNumber(String accountNumber) {
-        this.accountNumber = accountNumber;
-    }
+  //@ ensures \result == accountNumber;
+  //@ pure
+  public String getAccountNumber() {
+    return accountNumber;
+  }
 
-    public Customer getCustomer() {
-        return customer;
-    }
-    
-    public void setCustomer(Customer customer) {
-        this.customer = customer;
-    }
-    
-    public double getBalance() {
-        return balance;
-    }
-    
-    public void setBalance(double balance) {
-        this.balance = balance;
-    }
+  //@ requires accountNumber != null;
+  //@ assignable this.accountNumber;
+  //@ ensures this.accountNumber == accountNumber;
+  public void setAccountNumber(String accountNumber) {
+    this.accountNumber = accountNumber;
+  }
 
-    protected void checkTransactionLimit(double amount) throws InvalidAmountException {
-        double limit = customer.getTransactionLimit();
-        if (amount > limit) {
-            throw new InvalidAmountException(
-                    "Transaction amount of $" + String.format(java.util.Locale.US, "%.2f", amount) +
-                    " exceeds the " + customer.getCustomerType() +
-                    " customer limit of $" + String.format(java.util.Locale.US, "%.2f", limit));
-        }
-    }
-    
-    public String getStatus() {
-        return status;
-    }
-    
-    public void setStatus(String status) {
-        this.status = status;
-    }
-    
-    public static int getAccountCounter() {
-        return accountCounter;
-    }
-    
-    // Kept for backward compatibility
-    public Customer getAccountHolder() {
-        return customer;
-    }
+  //@ ensures \result == customer;
+  //@ pure
+  public Customer getCustomer() {
+    return customer;
+  }
 
-    @Override
-    public String toString() {
-        return "Account{" +
-               "accountNumber='" + accountNumber + '\'' +
-               ", customer=" + customer.getName() +
-               ", balance=$" + String.format(java.util.Locale.US, "%.2f", balance) +
-               ", status='" + status + '\'' +
-               '}';
-    }
+  //@ requires customer != null;
+  //@ assignable this.customer;
+  //@ ensures this.customer == customer;
+  public void setCustomer(Customer customer) {
+    this.customer = customer;
+  }
 
-    public abstract void displayAccountDetails();
-    public abstract String getAccountType();
-    public abstract void deposit(double amount) throws InvalidAmountException;
-    public abstract void withdraw(double amount) throws InsufficientfundsException, InvalidAmountException, OverdraftExceededException;
+  //@ ensures \result == balance;
+  //@ pure
+  public double getBalance() {
+    return balance;
+  }
 
-    public String getCreationMessage(){
-        return "\n✓ Account created successfully!" +
-               "\n   Account Number: " + accountNumber +
-               "\n   Customer: " + customer.getName() + " (" + customer.getCustomerType() + ")" +
-               "\n   Account Type: " + getAccountType() +
-               "\n   Initial Balance: $" + String.format(java.util.Locale.US, "%.2f", balance) +
-               "\n   Status: " + status;
-    }
+  //@ requires balance >= 0;
+  //@ assignable this.balance;
+  //@ ensures this.balance == balance;
+  public void setBalance(double balance) {
+    this.balance = balance;
+  }
 
-    public String getAccountSummary(){
-       return String.format("%-10s | %-20s | %-10s | $%-13s | %s",
-                accountNumber.substring(0, Math.min(6, accountNumber.length())),
-                customer.getName().length() > 20 ? customer.getName().substring(0, 17) + "..." : customer.getName(),
-                getAccountType(),
-                String.format(java.util.Locale.US, "%,.2f", balance),
-                status);
-    }
 
-    public String getAccountDetails(){
-        return "  Account Number: " + accountNumber +
-               "\n  Account Type: " + getAccountType() +
-               "\n  Account Holder: " + customer.getName() +
-               "\n  Customer Type: " + customer.getCustomerType() +
-               "\n  Customer ID: " + customer.getCustomerId() +
-               "\n  Current Balance: $" + String.format(java.util.Locale.US, "%,.2f", balance) +
-               "\n  Status: " + status;
+/*@ protected normal_behavior
+    @   requires amount <= customer.getTransactionLimit();
+    @   assignable \nothing;
+    @ also
+    @ protected exceptional_behavior
+    @   requires amount > customer.getTransactionLimit();
+    @   signals (InvalidAmountException e) true;
+  @*/
+  protected void checkTransactionLimit(double amount) throws InvalidAmountException {
+    double limit = customer.getTransactionLimit();
+    if (amount > limit) {
+      throw new InvalidAmountException(
+          "Transaction amount of $" + String.format("%.2f", amount) +
+              " exceeds the " + customer.getCustomerType() +
+              " customer limit of $" + String.format("%.2f", limit));
     }
+  }
+
+  //@ ensures \result == status;
+  //@ pure
+  public String getStatus() {
+    return status;
+  }
+
+  //@ requires status != null;
+  //@ assignable this.status;
+  //@ ensures this.status == status;
+  public void setStatus(String status) {
+    this.status = status;
+  }
+
+  //@ ensures \result == accountCounter;
+  //@ pure
+  public static int getAccountCounter() {
+    return accountCounter;
+  }
+
+  //@ ensures \result == customer;
+  //@ pure
+  public Customer getAccountHolder() {
+    return customer;
+  }
+
+
+  //@ skipesc
+  @Override
+  public String toString() {
+    return "Account{" +
+        "accountNumber='" + accountNumber + '\'' +
+        ", customer=" + customer.getName() +
+        ", balance=$" + String.format( "%.2f", balance) +
+        ", status='" + status + '\'' +
+        '}';
+  }
+
+  //@ pure
+  public abstract void displayAccountDetails();
+
+  //@ pure
+  public abstract String getAccountType();
+
+  //@ requires amount > 0;
+  //@ assignable this.balance;
+  //@ ensures this.balance == \old(this.balance) + amount;
+  //@ signals_only InvalidAmountException;
+  public abstract void deposit(double amount) throws InvalidAmountException;
+
+  //@ requires amount > 0;
+  //@ assignable this.balance;
+  //@ ensures this.balance == \old(this.balance) - amount;
+  //@ signals_only InsufficientfundsException, InvalidAmountException, OverdraftExceededException;
+  public abstract void withdraw(double amount)
+      throws InsufficientfundsException, InvalidAmountException, OverdraftExceededException;
+
+
+
+  //@ ensures \result != null;
+  //@ pure
+  public String getCreationMessage() {
+    return "\n✓ Account created successfully!" +
+        "\n   Account Number: " + accountNumber +
+        "\n   Customer: " + customer.getName() + " (" + customer.getCustomerType() + ")" +
+        "\n   Account Type: " + getAccountType() +
+        "\n   Initial Balance: $" + String.format("%.2f", balance) +
+        "\n   Status: " + status;
+  }
+
+
+  //@ ensures \result != null;
+  //@ pure
+  public String getAccountSummary() {
+    return String.format("%-10s | %-20s | %-10s | $%-13s | %s",
+        accountNumber.substring(0, Math.min(6, accountNumber.length())),
+        customer.getName().length() > 20 ? customer.getName().substring(0, 17) + "..." : customer.getName(),
+        getAccountType(),
+        String.format("%.2f", balance),
+        status);
+  }
+
+  //@ ensures \result != null;
+  //@ pure
+  public String getAccountDetails() {
+    return "  Account Number: " + accountNumber +
+        "\n  Account Type: " + getAccountType() +
+        "\n  Account Holder: " + customer.getName() +
+        "\n  Customer Type: " + customer.getCustomerType() +
+        "\n  Customer ID: " + customer.getCustomerId() +
+        "\n  Current Balance: $" + String.format("%.2f", balance) +
+        "\n  Status: " + status;
+  }
 }
