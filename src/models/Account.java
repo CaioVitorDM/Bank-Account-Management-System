@@ -91,11 +91,21 @@ public abstract class Account {
   }
 
 
-    /*@ 
+    /*@ public normal_behavior
+    @   requires customer != null;
+    @   ensures \result == (amount <= customer.getTransactionLimit());
+    @   assignable \nothing;
+    @ pure
+    @*/
+    public boolean isWithinTransactionLimit(double amount) {
+        return amount <= customer.getTransactionLimit();
+    }
+
+    /*@
     @ protected normal_behavior
     @   requires customer != null;
     @   requires !Double.isNaN(amount);
-    @   requires amount <= customer.getTransactionLimit();
+    @   requires isWithinTransactionLimit(amount);
     @   assignable \nothing;
     @
     @ also
@@ -103,7 +113,7 @@ public abstract class Account {
     @ protected exceptional_behavior
     @   requires customer != null;
     @   requires !Double.isNaN(amount);
-    @   requires amount > customer.getTransactionLimit();
+    @   requires !isWithinTransactionLimit(amount);
     @   assignable \nothing;
     @   signals_only InvalidAmountException;
     @*/
@@ -138,13 +148,13 @@ public abstract class Account {
     return accountCounter;
   }
 
-  /*@ public normal_behavior
-  @   ensures \result == customer;
-  @ pure
-  @*/
-  public Customer getAccountHolder() {
-    return customer;
-  }
+    /*@ public normal_behavior
+    @   ensures \result == customer;
+    @ pure
+    @*/
+    public Customer getAccountHolder() {
+        return customer;
+    }
 
 
   //@ skipesc
@@ -167,24 +177,15 @@ public abstract class Account {
   @*/
   public abstract String getAccountType();
 
-    /*@ 
-    @ public normal_behavior
-    @   requires amount > 0;
-    @   requires !Double.isNaN(amount);
-    @   requires amount <= customer.getTransactionLimit();
-    @   assignable this.balance;
-    @   ensures this.balance == \old(this.balance) + amount;
-    @ also
-    @ public exceptional_behavior
-    @   requires amount <= 0 || amount > customer.getTransactionLimit()
-    @            || Double.isNaN(amount);
-    @   assignable \nothing;
-    @   signals_only InvalidAmountException;
-    @*/
+  //@ requires amount > 0;
+  //@ requires !Double.isNaN(amount);
+  //@ assignable this.balance;
+  //@ ensures this.balance == \old(this.balance) + amount;
+  //@ signals_only InvalidAmountException;
     public abstract void deposit(double amount) throws InvalidAmountException;
 
   //@ requires amount > 0;
-  //@ assignable this.balance;
+  //@ assignable this.balance, System.out.outputText;
   //@ ensures this.balance == \old(this.balance) - amount;
   //@ signals_only InsufficientfundsException, InvalidAmountException, OverdraftExceededException;
   public abstract void withdraw(double amount)

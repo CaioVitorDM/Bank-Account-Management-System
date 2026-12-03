@@ -196,13 +196,14 @@ public abstract class Customer {
     }
     
     /*@ public normal_behavior
-      @ ensures \result != null;
-      @ pure
+    @   ensures \result != null;
+    @ pure
     @*/
     public abstract CustomerType getCustomerType();
 
     /*@ public normal_behavior
-      @ ensures \result >= 0 && !Double.isNaN(\result);
+      @ ensures \result >= 0 && !Double.isNaN(\result)
+      @          && \result != Double.POSITIVE_INFINITY;
       @ pure
     @*/
     public abstract double getTransactionLimit();
