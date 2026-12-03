@@ -11,11 +11,11 @@ public class ManagerCustomer extends Customer {
 
     @Override
     public CustomerType getCustomerType() {
-        return null; // Managers don't have a customer type
+        return CustomerType.MANAGER;
     }
 
     @Override
     public double getTransactionLimit() {
-        return Double.MAX_VALUE; // Managers have unlimited transaction limit
+        return Double.MAX_VALUE;
     }
 }

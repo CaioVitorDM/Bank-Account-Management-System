@@ -22,6 +22,7 @@ public class ConcurrentTransactions implements Callable<ConcurrentTransactions.T
     private final TransactionType transactionType;
     private final double amount;
     private final String threadName;
+    private static final FileOperations FILE_OPS = new FileOperations();
 
     public ConcurrentTransactions(Account account, TransactionType transactionType, double amount, 
                                    String threadName) {
@@ -42,12 +43,14 @@ public class ConcurrentTransactions implements Callable<ConcurrentTransactions.T
             synchronized (account) {
                 if (transactionType == TransactionType.DEPOSIT) {
                     account.deposit(amount);
+                    FILE_OPS.updateAccountBalance(account);
                     System.out.println("[" + threadName + "] ✓ Deposit successful. New balance: $" + 
                                      String.format("%.2f", account.getBalance()));
                     account.notifyAll();
                     return new TransactionResult(true, null, threadName);
                 } else if (transactionType == TransactionType.WITHDRAW) {
                     account.withdraw(amount);
+                    FILE_OPS.updateAccountBalance(account);
                     System.out.println("[" + threadName + "] ✓ Withdrawal successful. New balance: $" + 
                                      String.format("%.2f", account.getBalance()));
                     account.notifyAll();

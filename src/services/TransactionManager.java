@@ -11,7 +11,7 @@ public class TransactionManager {
 //    private Transaction[] transactions;
 
     private final Map<String, List<Transaction>> transactionsMap;
-    private static int transactionCount;
+    private int transactionCount;
     private final FileOperations fileOps = new FileOperations();
 
     public TransactionManager() {
@@ -63,17 +63,20 @@ public class TransactionManager {
 
         for (List<Transaction> accountTransactions : transactionsMap.values()) {
             for (Transaction t : accountTransactions) {
-                System.out.printf("%-15s | %-10s | $%-9.2f | %-15s | %-15s | %-10s%n",
+                System.out.printf(java.util.Locale.US, "%-15s | %-10s | $%-9.2f | %-15s | %-15s | %-10s%n",
                         t.getTransactionId(),
                         t.getTransactionType(),
                         t.getAmount(),
                         t.getAccount().getAccountNumber(),
                         t.getDate(),
-                            t.status);
-                }
+                        t.getStatus());
             }
         }
-    
+        System.out.println("─".repeat(100));
+        System.out.println("\nTotal Transactions: " + transactionCount);
+    }
+
+
         public void viewTransactionsByAccount(String accountNumber) {
             List<Transaction> accountTransactions = transactionsMap.get(accountNumber);
 
@@ -89,12 +92,12 @@ public class TransactionManager {
             System.out.println("─".repeat(100));
 
             for (Transaction t : accountTransactions) {
-                System.out.printf("%-15s | %-10s | $%-9.2f | %-15s | %-10s%n",
+                System.out.printf(java.util.Locale.US, "%-15s | %-10s | $%-9.2f | %-15s | %-10s%n",
                         t.getTransactionId(),
                         t.getTransactionType(),
                         t.getAmount(),
                         t.getDate(),
-                        t.status);
+                        t.getStatus());
             }
             System.out.println("─".repeat(100));
         }
@@ -108,7 +111,7 @@ public class TransactionManager {
 
     public List<Transaction> getTransactionsByAccountSortedByAmount(String accountNumber) {
         return transactionsMap.getOrDefault(accountNumber, new ArrayList<>()).stream()
-                .sorted(Comparator.comparing(Transaction::getAmount).reversed())
+                .sorted(Comparator.comparingDouble(Transaction::getAmount).reversed())
                 .collect(Collectors.toList());
     }
 

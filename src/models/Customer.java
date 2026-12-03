@@ -12,7 +12,14 @@ public abstract class Customer {
     private Role role;
     private static int customerCount = 0;
 
+    public static final int MIN_AGE = 18;
+    public static final int MAX_AGE = 120;
+
     public Customer(String name, int age, String address, String contact, Role role) {
+        if (age < MIN_AGE || age > MAX_AGE) {
+            throw new IllegalArgumentException(
+                    "Age must be between " + MIN_AGE + " and " + MAX_AGE + ", got: " + age);
+        }
         this.customerId = (role == Role.MANAGER ? "MGR" : "CUST") + String.format("%05d", ++customerCount);
         this.name = name;
         this.age = age;
@@ -42,6 +49,10 @@ public abstract class Customer {
     }
     
     public void setAge(int age) {
+        if (age < MIN_AGE || age > MAX_AGE) {
+            throw new IllegalArgumentException(
+                    "Age must be between " + MIN_AGE + " and " + MAX_AGE + ", got: " + age);
+        }
         this.age = age;
     }
     
@@ -96,7 +107,7 @@ public abstract class Customer {
                 ", name='" + name + '\'' +
                 ", age=" + age +
                 ", customerType=" + getCustomerType() +
-                ", transactionLimit=$" + String.format("%,.2f", getTransactionLimit()) +
+                ", transactionLimit=$" + String.format(java.util.Locale.US, "%,.2f", getTransactionLimit()) +
                 '}';
     }
 }

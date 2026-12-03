@@ -24,7 +24,7 @@ public class FileOperations {
                     content.getAmount(),
                     content.getTransactionType(),
                     content.getDate(),
-                    content.status,
+                    content.getStatus(),
                     content.getBalanceAfter()
             );
             Files.write(Paths.get(filePath), transactionData.getBytes(), 
@@ -55,7 +55,7 @@ public class FileOperations {
                             t.getAmount(),
                             t.getTransactionType(),
                             t.getDate(),
-                            t.status));
+                            t.getStatus()));
                 }
             }
             data.append("\n");

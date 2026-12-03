@@ -51,20 +51,19 @@ public class CheckingAccount extends Account{
     @Override
     public String getCreationMessage() {
         return super.getCreationMessage() +
-               "\n   Overdraft Limit: $" + String.format("%.2f", overdraftLimit) +
-               "\n   Monthly Fee: $" + String.format("%.2f", monthlyFee);
+               "\n   Overdraft Limit: $" + String.format(java.util.Locale.US, "%.2f", overdraftLimit) +
+               "\n   Monthly Fee: $" + String.format(java.util.Locale.US, "%.2f", monthlyFee);
     }
 
     @Override
     public void deposit(double amount) throws InvalidAmountException {
         synchronized (depositLock) {
-            if (amount > 0) {
-                setBalance(getBalance() + amount);
-            } else {
+            if (amount <= 0) {
                 throw new InvalidAmountException("Deposit amount must be positive.");
             }
+            checkTransactionLimit(amount);
+            setBalance(getBalance() + amount);
         }
-
     }
 
     @Override
@@ -74,33 +73,23 @@ public class CheckingAccount extends Account{
                 throw new InvalidAmountException("Withdrawal amount must be positive.");
             }
 
-            double availableFunds = getBalance() + overdraftLimit;
-            if (amount > availableFunds) {
-                throw new OverdraftExceededException("Withdrawal would exceed overdraft limit.");
+            checkTransactionLimit(amount);
+
+            double newBalance = getBalance() - amount;
+
+            if (newBalance < -overdraftLimit) {
+                throw new OverdraftExceededException(
+                        "Withdrawal of $" + String.format(java.util.Locale.US, "%.2f", amount) +
+                                " would exceed overdraft limit of $" + String.format(java.util.Locale.US, "%.2f", overdraftLimit)
+                );
             }
 
-            setBalance(getBalance() - amount);
-        }if (amount <= 0) {
-            throw new InvalidAmountException("Withdrawal amount must be positive.");
-        }
+            setBalance(newBalance);
 
-        double currentBalance = getBalance();
-        double newBalance = currentBalance - amount;
-
-        // Check if withdrawal would exceed overdraft limit
-        if (newBalance < -overdraftLimit) {
-            throw new OverdraftExceededException(
-                    "Withdrawal of $" + String.format("%.2f", amount) +
-                            " would exceed overdraft limit of $" + String.format("%.2f", overdraftLimit)
-            );
-        }
-
-        setBalance(newBalance);
-
-        // Notify if account is now overdrawn
-        if (newBalance < 0) {
-            System.out.println("⚠ Account is now overdrawn. Overdraft used: $" +
-                    String.format("%.2f", Math.abs(newBalance)));
+            if (newBalance < 0) {
+                System.out.println("⚠ Account is now overdrawn. Overdraft used: $" +
+                        String.format(java.util.Locale.US, "%.2f", Math.abs(newBalance)));
+            }
         }
     }
     
@@ -112,16 +101,16 @@ public class CheckingAccount extends Account{
         }
         
         setBalance(getBalance() - monthlyFee);
-        System.out.println("✓ Monthly fee charged: $" + String.format("%.2f", monthlyFee));
+        System.out.println("✓ Monthly fee charged: $" + String.format(java.util.Locale.US, "%.2f", monthlyFee));
     }
 
     @Override
     public String getAccountDetails(){
         String feeInfo = (getAccountHolder().getCustomerType() == CustomerType.PREMIUM) 
             ? "Waived (Premium Customer)" 
-            : "$" + String.format("%.2f", monthlyFee);
+            : "$" + String.format(java.util.Locale.US, "%.2f", monthlyFee);
         return super.getAccountDetails() +
-               "\n  Overdraft Limit: $" + String.format("%,.2f", overdraftLimit) +
+               "\n  Overdraft Limit: $" + String.format(java.util.Locale.US, "%,.2f", overdraftLimit) +
                "\n  Monthly Fee: " + feeInfo;
     }
 }

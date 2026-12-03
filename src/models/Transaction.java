@@ -16,7 +16,7 @@ public class Transaction {
         COMPLETED,
         FAILED
     }
-    public TransactionStatus status;
+    private TransactionStatus status;
 
     public Transaction(Account account, double amount, TransactionType transactionType, String transactionId, LocalDate date, double balance) {
         this.account = account;
@@ -51,7 +51,16 @@ public class Transaction {
         return date;
     }
 
+    public TransactionStatus getStatus() {
+        return status;
+    }
+
     public void setStatus(TransactionStatus status) {
+        if (this.status != TransactionStatus.PENDING) {
+            throw new IllegalStateException(
+                    "Transaction " + transactionId + " is already " + this.status +
+                    " and cannot change to " + status);
+        }
         this.status = status;
     }
 

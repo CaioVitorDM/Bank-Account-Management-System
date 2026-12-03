@@ -43,7 +43,7 @@ public class StatementGenerator {
             // Calculate initial balance by reversing transactions
             for (int i = transactions.size() - 1; i >= 0; i--) {
                 Transaction t = transactions.get(i);
-                if (t != null && t.status == Transaction.TransactionStatus.COMPLETED) {
+                if (t != null && t.getStatus() == Transaction.TransactionStatus.COMPLETED) {
                     switch (t.getTransactionType()) {
                         case DEPOSIT:
                             initialBalance -= t.getAmount();
@@ -62,7 +62,7 @@ public class StatementGenerator {
             double runningBalance = initialBalance;
             
             for (Transaction t : transactions) {
-                if (t != null && t.status == Transaction.TransactionStatus.COMPLETED) {
+                if (t != null && t.getStatus() == Transaction.TransactionStatus.COMPLETED) {
                     String type = t.getTransactionType().toString();
                     double amount = t.getAmount();
                     
