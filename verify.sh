@@ -5,6 +5,9 @@
 #   bash verify.sh src/models/Account.java     -> verifica só o que você passar
 #   bash verify.sh --method=withdraw src/models/CheckingAccount.java
 #
+# O relatório HTML padrão é reports/jml-verification-report.html.
+# Para alterar o destino: JML_REPORT_PATH=/caminho/relatorio.html bash verify.sh
+#
 # Qualquer argumento é repassado ao openjml, então opções como
 # --method=, --timeout= ou -code-math=java funcionam direto.
 
@@ -56,16 +59,47 @@ else
   ALVOS=("$@")
 fi
 
+SCRIPT_DIR="$PWD"
+REPORT_PATH="${JML_REPORT_PATH:-reports/jml-verification-report.html}"
+case "$REPORT_PATH" in
+  /*) ;;
+  *) REPORT_PATH="$SCRIPT_DIR/$REPORT_PATH" ;;
+esac
+
+mkdir -p "$(dirname "$REPORT_PATH")"
+RUN_LOG="$(mktemp)"
+TARGETS_FILE="$(mktemp)"
+trap 'rm -f "$RUN_LOG" "$TARGETS_FILE"' EXIT
+printf '%s\n' "${ALVOS[@]}" > "$TARGETS_FILE"
+
+OPENJML_VERSION="$("$OPENJML" --version 2>&1 | grep -m1 -E '^openjml ' || true)"
+if [ -z "$OPENJML_VERSION" ]; then
+  OPENJML_VERSION="versão não identificada"
+fi
+
+SECONDS=0
+# --esc faz a verificação estática; --progress imprime o avanço método a método.
+# --source-path src localiza classes do projeto, que não usa src/main/java.
 "$OPENJML" --esc --progress \
   --source-path src \
-  "${ALVOS[@]}"
-# ↑ a única linha que faz trabalho. Em partes:
-#
-#   --esc             verificação estática. É o modo do trabalho.
-#   --progress        imprime o avanço método a método. Sem isso, uma prova
-#                     lenta parece travamento e você mata o processo sem precisar.
-#   --source-path src onde achar as classes referenciadas. OBRIGATÓRIO aqui:
-#                     este projeto não usa o layout src/main/java do Maven.
-#   "${ALVOS[@]}"     expande o array em argumentos separados. As aspas com
-#                     [@] é o que preserva cada item como um argumento só.
-#   A barra \ no fim da linha é continuação: quebra visual, um comando só.
+  "${ALVOS[@]}" 2>&1 | tee "$RUN_LOG"
+OPENJML_EXIT="${PIPESTATUS[0]}"
+RUN_DURATION="$SECONDS"
+OPENJML_COMMAND="openjml --esc --progress --source-path src"
+printf -v ARGUMENTS_DISPLAY ' %q' "${ALVOS[@]}"
+OPENJML_COMMAND+="$ARGUMENTS_DISPLAY"
+
+if ! python3 "$SCRIPT_DIR/scripts/generate_jml_report.py" \
+  --log "$RUN_LOG" \
+  --targets "$TARGETS_FILE" \
+  --report "$REPORT_PATH" \
+  --version "$OPENJML_VERSION" \
+  --exit-code "$OPENJML_EXIT" \
+  --duration "$RUN_DURATION" \
+  --command "$OPENJML_COMMAND"; then
+  echo "erro: não foi possível gerar o relatório HTML" >&2
+  exit 1
+fi
+
+echo "Relatório HTML: $REPORT_PATH"
+exit "$OPENJML_EXIT"
