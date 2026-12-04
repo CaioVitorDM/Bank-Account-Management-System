@@ -5,18 +5,19 @@ import java.time.LocalDate;
 import models.enums.TransactionType;
 
 public class Transaction {
-    private Account account;
+    private /*@ nullable @*/ Account account;
     private double amount;
-    private TransactionType transactionType;
-    private String transactionId;
-    private LocalDate date;
+    private /*@ nullable @*/ TransactionType transactionType;
+    private /*@ nullable @*/ String transactionId;
+    private /*@ nullable @*/ LocalDate date;
+    private final /*@ spec_public @*/ long dateOrder;
     private double balanceAfter ;
     public enum TransactionStatus {
         PENDING,
         COMPLETED,
         FAILED
     }
-    private TransactionStatus status;
+    private /*@ nullable @*/ TransactionStatus status;
 
     public Transaction(Account account, double amount, TransactionType transactionType, String transactionId, LocalDate date, double balance) {
         this.account = account;
@@ -24,34 +25,64 @@ public class Transaction {
         this.transactionType = transactionType;
         this.transactionId = transactionId;
         this.date = date;
+        this.dateOrder = date == null ? 0L : date.toEpochDay();
         this.balanceAfter = balance;
         this.status = TransactionStatus.PENDING;
     }
 
-    public double getAmount() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ double getAmount() {
         return amount;
     }
 
-    public TransactionType getTransactionType() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ /*@ nullable @*/ TransactionType getTransactionType() {
         return transactionType;
     }
 
-    public String getTransactionId() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ /*@ nullable @*/ String getTransactionId() {
         return transactionId;
     }
-    public Account getAccount() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ /*@ nullable @*/ Account getAccount() {
         return account;
     }
 
-    public double getBalanceAfter() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ double getBalanceAfter() {
         return balanceAfter;
     }
 
-    public LocalDate getDate() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ /*@ nullable @*/ LocalDate getDate() {
         return date;
     }
 
-    public TransactionStatus getStatus() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @ ensures \result == dateOrder;
+      @*/
+    public /*@ pure @*/ long getDateOrder() {
+        return dateOrder;
+    }
+
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ /*@ nullable @*/ TransactionStatus getStatus() {
         return status;
     }
 

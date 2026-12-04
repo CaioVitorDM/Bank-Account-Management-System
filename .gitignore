@@ -32,5 +32,6 @@ bin/
 target/
 *.class
 *.txt
+/reports/jml-verification-report.html
 
 !jml/*.txt

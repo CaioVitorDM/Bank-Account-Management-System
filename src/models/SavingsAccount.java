@@ -7,33 +7,62 @@ import models.exceptions.InvalidAmountException;
 import models.exceptions.OverdraftExceededException;
 
 public class SavingsAccount extends Account{
-    private double interestRate;
-    private double minimumBalance;
+    private double interestRate; //@ in modeledInterestRate;
+    private double minimumBalance; //@ in modeledMinimumBalance;
 
+    //@ public model double modeledInterestRate;
+    //@ private represents modeledInterestRate = interestRate;
+    //@ public model double modeledMinimumBalance;
+    //@ private represents modeledMinimumBalance = minimumBalance;
+    //@ public initially modeledInterestRate == 0.035;
+    //@ public initially modeledMinimumBalance == 500.0;
+
+    /*@ public behavior
+      @ assignable \everything;
+      @ ensures modeledInterestRate == 0.035;
+      @ ensures modeledMinimumBalance == 500.0;
+      @*/
     public SavingsAccount(String accountNumber, Customer accountHolder, double initialDeposit) {
         super(accountNumber, AccountType.SAVINGS, accountHolder, initialDeposit);
         this.interestRate = 0.035; // 3.5%
         this.minimumBalance = 500.0;
     }
     
-    public double getInterestRate() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ double getInterestRate() {
         return interestRate;
     }
     
+    /*@ public normal_behavior
+      @ assignable modeledInterestRate;
+      @*/
     public void setInterestRate(double interestRate) {
         this.interestRate = interestRate;
     }
     
-    public double getMinimumBalance() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @*/
+    public /*@ pure @*/ double getMinimumBalance() {
         return minimumBalance;
     }
     
+    /*@ public normal_behavior
+      @ assignable modeledMinimumBalance;
+      @*/
     public void setMinimumBalance(double minimumBalance) {
         this.minimumBalance = minimumBalance;
     }
 
+    /*@ also
+      @ public normal_behavior
+      @ assignable \nothing;
+      @ ensures \result.equals("Savings");
+      @*/
     @Override
-    public String getAccountType() {
+    public /*@ pure @*/ String getAccountType() {
         return "Savings";
     }
     
