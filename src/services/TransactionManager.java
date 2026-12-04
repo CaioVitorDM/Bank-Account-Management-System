@@ -230,6 +230,9 @@ public class TransactionManager {
     /*@ public behavior
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
+      @ ensures transactionsMap.get(accountNumber) != null
+      @      ==> \result.size() == transactionsMap.get(accountNumber).size();
       @ signals (NullPointerException e) true;
       @ signals (IllegalStateException e) true;
       @ signals_only NullPointerException, IllegalStateException;
@@ -247,6 +250,7 @@ public class TransactionManager {
       @ requires source != null;
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
+      @ ensures \result.size() == source.size();
       @ signals (NullPointerException e) true;
       @ signals (IllegalStateException e) true;
       @ signals_only NullPointerException, IllegalStateException;
@@ -311,6 +315,7 @@ public class TransactionManager {
       @ requires source != null;
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
+      @ ensures \result.size() == source.size();
       @ signals (NullPointerException e) true;
       @ signals (IllegalStateException e) true;
       @ signals_only NullPointerException, IllegalStateException;
@@ -385,6 +390,9 @@ public class TransactionManager {
     /*@ public behavior
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
+      @ ensures transactionsMap.get(accountNumber) != null
+      @      ==> \result.size() == transactionsMap.get(accountNumber).size();
       @ signals (NullPointerException e) true;
       @ signals (IllegalStateException e) true;
       @ signals_only NullPointerException, IllegalStateException;
@@ -401,6 +409,9 @@ public class TransactionManager {
     /*@ public behavior
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
+      @ ensures transactionsMap.get(accountNumber) != null
+      @      ==> \result.size() <= transactionsMap.get(accountNumber).size();
       @ signals (NullPointerException e) true;
       @ signals (IllegalStateException e) true;
       @ signals_only NullPointerException, IllegalStateException;
@@ -435,6 +446,9 @@ public class TransactionManager {
     /*@ public behavior
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
+      @ ensures transactionsMap.get(accountNumber) != null
+      @      ==> \result.size() <= transactionsMap.get(accountNumber).size();
       @ signals (NullPointerException e) true;
       @ signals (IllegalStateException e) true;
       @ signals_only NullPointerException, IllegalStateException;
