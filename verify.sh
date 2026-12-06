@@ -82,10 +82,11 @@ SECONDS=0
 # --source-path src localiza classes do projeto, que não usa src/main/java.
 "$OPENJML" --esc --progress \
   --source-path src \
+  --fpreal \
   "${ALVOS[@]}" 2>&1 | tee "$RUN_LOG"
 OPENJML_EXIT="${PIPESTATUS[0]}"
 RUN_DURATION="$SECONDS"
-OPENJML_COMMAND="openjml --esc --progress --source-path src"
+OPENJML_COMMAND="openjml --esc --progress --source-path src --fpreal"
 printf -v ARGUMENTS_DISPLAY ' %q' "${ALVOS[@]}"
 OPENJML_COMMAND+="$ARGUMENTS_DISPLAY"
 
