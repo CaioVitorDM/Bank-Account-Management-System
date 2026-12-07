@@ -201,10 +201,8 @@ public abstract class Account {
 
 
 
-  /*@ public normal_behavior
-  @   ensures \result != null;
-  @ pure
-  @*/
+  //@ ensures \result != null;
+  //@ pure
   public String getCreationMessage() {
     return "\n✓ Account created successfully!" +
         "\n   Account Number: " + accountNumber +
@@ -215,10 +213,8 @@ public abstract class Account {
   }
 
 
-  /*@ public normal_behavior
-  @   ensures \result != null;
-  @ pure
-  @*/
+  //@ ensures \result != null;
+  //@ pure
   public String getAccountSummary() {
     return String.format("%-10s | %-20s | %-10s | $%-13s | %s",
         accountNumber.substring(0, Math.min(6, accountNumber.length())),
@@ -228,10 +224,8 @@ public abstract class Account {
         status);
   }
 
-  /*@ public normal_behavior
-  @   ensures \result != null;
-  @ pure
-  @*/
+  //@ ensures \result != null;
+  //@ pure
   public String getAccountDetails() {
     return "  Account Number: " + accountNumber +
         "\n  Account Type: " + getAccountType() +
