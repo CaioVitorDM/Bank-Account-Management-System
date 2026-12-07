@@ -45,8 +45,10 @@ public abstract class Account {
     accountCounter++;
   }
 
-  //@ ensures \result == accountNumber;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result == accountNumber;
+  @ pure
+  @*/
   public String getAccountNumber() {
     return accountNumber;
   }
@@ -58,8 +60,10 @@ public abstract class Account {
     this.accountNumber = accountNumber;
   }
 
-  //@ ensures \result == customer;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result == customer;
+  @ pure
+  @*/
   public Customer getCustomer() {
     return customer;
   }
@@ -129,8 +133,10 @@ public abstract class Account {
         }
     }
 
-  //@ ensures \result == status;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result == status;
+  @ pure
+  @*/
   public String getStatus() {
     return status;
   }
@@ -142,8 +148,10 @@ public abstract class Account {
     this.status = status;
   }
 
-  //@ ensures \result == accountCounter;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result == accountCounter;
+  @ pure
+  @*/
   public static int getAccountCounter() {
     return accountCounter;
   }
@@ -193,8 +201,10 @@ public abstract class Account {
 
 
 
-  //@ ensures \result != null;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result != null;
+  @ pure
+  @*/
   public String getCreationMessage() {
     return "\n✓ Account created successfully!" +
         "\n   Account Number: " + accountNumber +
@@ -205,8 +215,10 @@ public abstract class Account {
   }
 
 
-  //@ ensures \result != null;
-  //@ pure
+  /*@ public normal_behavior
+  @   ensures \result != null;
+  @ pure
+  @*/
   public String getAccountSummary() {
     return String.format("%-10s | %-20s | %-10s | $%-13s | %s",
         accountNumber.substring(0, Math.min(6, accountNumber.length())),
@@ -216,7 +228,8 @@ public abstract class Account {
         status);
   }
 
-  /*@ ensures \result != null;
+  /*@ public normal_behavior
+  @   ensures \result != null;
   @ pure
   @*/
   public String getAccountDetails() {
