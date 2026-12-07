@@ -58,6 +58,7 @@ fi
 
 "$OPENJML" --esc --progress \
   --source-path src \
+  --fpreal \
   "${ALVOS[@]}"
 # ↑ a única linha que faz trabalho. Em partes:
 #
@@ -66,6 +67,15 @@ fi
 #                     lenta parece travamento e você mata o processo sem precisar.
 #   --source-path src onde achar as classes referenciadas. OBRIGATÓRIO aqui:
 #                     este projeto não usa o layout src/main/java do Maven.
+#   --fpreal          troca a teoria SMT usada para double/float: em vez do
+#                     modelo bit-a-bit IEEE754 (FloatingPoint), usa reais
+#                     exatos. Sem isso, qualquer requires/ensures que compare
+#                     dois "double" simbólicos (ex.: balance - monthlyFee >
+#                     Double.NEGATIVE_INFINITY) pode fazer o z3 travar por
+#                     minutos ou dar timeout; com --fpreal a mesma prova
+#                     sai em frações de segundo. Veja --help para o detalhe
+#                     de precisão que isso troca (NaN/infinitos continuam
+#                     modelados, só a aritmética interna muda).
 #   "${ALVOS[@]}"     expande o array em argumentos separados. As aspas com
 #                     [@] é o que preserva cada item como um argumento só.
 #   A barra \ no fim da linha é continuação: quebra visual, um comando só.
