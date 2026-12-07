@@ -69,6 +69,7 @@ public abstract class Customer {
 
     /*@ public normal_behavior
     @   ensures \result != null;
+    @   ensures \result == name;
     @   pure
     @*/
     public String getName() {
@@ -86,6 +87,7 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result != null;
+    @   ensures \result == customerId;
     @   pure
     @*/
     public String getCustomerId() {
@@ -103,6 +105,7 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result >= MIN_AGE && \result <= MAX_AGE;
+    @   ensures \result == age;
     @   pure
     @*/
     public int getAge() {
@@ -129,6 +132,7 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result != null;
+    @   ensures \result == address;
     @   pure
     @*/
     public String getAddress() {
@@ -146,6 +150,7 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result != null;
+    @   ensures \result == contact;
     @   pure
     @*/
     public String getContact() {
@@ -163,6 +168,7 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result != null;
+    @   ensures \result == role;
     @   pure
     @*/
     public Role getRole() {
@@ -181,6 +187,7 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result >= 0;
+    @   ensures \result == customerCount;
     @   pure
     @*/
     public static int getCustomerCount() {
@@ -197,7 +204,8 @@ public abstract class Customer {
     
     /*@ public normal_behavior
     @   ensures \result != null;
-    @ pure
+    @   reads CustomerType.REGULAR, CustomerType.PREMIUM, CustomerType.MANAGER;
+    @ spec_pure
     @*/
     public abstract CustomerType getCustomerType();
 

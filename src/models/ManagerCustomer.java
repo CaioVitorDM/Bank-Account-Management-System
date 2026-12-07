@@ -5,13 +5,19 @@ import models.enums.Role;
 
 public class ManagerCustomer extends Customer {
 
-    /*@ public behavior
-      @ requires age < MIN_AGE || age > MAX_AGE || customerCount < Integer.MAX_VALUE;
-      @ assignable \everything;
+    /*@ public normal_behavior
+      @ requires MIN_AGE <= age && age <= MAX_AGE;
+      @ requires customerCount < Integer.MAX_VALUE;
+      @ assignable customerCount;
+      @ ensures customerCount == \old(customerCount) + 1;
       @ ensures this.name == name && this.age == age;
       @ ensures this.address == address && this.contact == contact;
       @ ensures this.role == Role.MANAGER;
-      @ signals_only RuntimeException;
+      @ ensures customerId != null;
+      @ also public exceptional_behavior
+      @ requires age < MIN_AGE || age > MAX_AGE;
+      @ assignable \nothing;
+      @ signals_only IllegalArgumentException;
       @*/
     public ManagerCustomer(String name, int age, String address, String contact) {
         super(name, age, address, contact, Role.MANAGER);
@@ -23,7 +29,7 @@ public class ManagerCustomer extends Customer {
       @ ensures \result == CustomerType.MANAGER;
       @*/
     @Override
-    public /*@ pure @*/ CustomerType getCustomerType() {
+    public /*@ spec_pure @*/ CustomerType getCustomerType() {
         return CustomerType.MANAGER;
     }
 

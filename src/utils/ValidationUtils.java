@@ -109,7 +109,7 @@ public final class ValidationUtils {
       @ ensures type == InputType.Integer ==>
       @     (\result <==> isIntegerText(input));
       @*/
-    public static /*@ pure @*/ boolean validateInput(String input, InputType type) {
+    public static /*@ pure @*/ boolean validateInput(/*@ nullable @*/ String input, /*@ nullable @*/ InputType type) {
         if (type == null) {
             return false;
         }
@@ -143,8 +143,8 @@ public final class ValidationUtils {
     /*@ public behavior
       @ requires scanner != null;
       @ requires prompt != null;
-      @ assignable \everything;
-      @ ensures \result == true || \result == false;
+      @ assignable scanner._$scannerState, System.out.outputText;
+      @ ensures \result <==> isAffirmative(scanner.lastLine);
       @*/
     public static boolean getConfirmation(Scanner scanner, String prompt) {
         System.out.print(prompt + " (Y/N): ");
@@ -156,7 +156,7 @@ public final class ValidationUtils {
       @ ensures \result <==> (answer != null
       @     && answer.matches("(?i)[\\x00-\\x20]*y[\\x00-\\x20]*"));
       @*/
-    private static /*@ pure @*/ boolean isAffirmative(String answer) {
+    private /*@ spec_public @*/ static /*@ spec_pure @*/ boolean isAffirmative(/*@ nullable @*/ String answer) {
         return answer != null && answer.matches("(?i)[\\x00-\\x20]*y[\\x00-\\x20]*");
     }
 
@@ -171,7 +171,7 @@ public final class ValidationUtils {
       @     && accountNumber.charAt(4) >= '0' && accountNumber.charAt(4) <= '9'
       @     && accountNumber.charAt(5) >= '0' && accountNumber.charAt(5) <= '9');
       @*/
-    public static /*@ pure @*/ boolean isValidAccountNumber(String accountNumber) {
+    public static /*@ pure @*/ boolean isValidAccountNumber(/*@ nullable @*/ String accountNumber) {
         return accountNumber != null
                 && accountNumber.length() == 6
                 && accountNumber.charAt(0) == 'A'
@@ -193,7 +193,7 @@ public final class ValidationUtils {
       @     && transactionId.charAt(4) >= '0' && transactionId.charAt(4) <= '9'
       @     && transactionId.charAt(5) >= '0' && transactionId.charAt(5) <= '9');
       @*/
-    public static /*@ pure @*/ boolean isValidTransactionId(String transactionId) {
+    public static /*@ pure @*/ boolean isValidTransactionId(/*@ nullable @*/ String transactionId) {
         return transactionId != null
                 && transactionId.length() == 6
                 && transactionId.charAt(0) == 'T'
@@ -208,7 +208,7 @@ public final class ValidationUtils {
       @ assignable \nothing;
       @ ensures \result <==> (isRegularCustomerId(customerId) || isValidManagerId(customerId));
       @*/
-    public static /*@ pure @*/ boolean isValidCustomerId(String customerId) {
+    public static /*@ pure @*/ boolean isValidCustomerId(/*@ nullable @*/ String customerId) {
         return isRegularCustomerId(customerId) || isValidManagerId(customerId);
     }
 
@@ -225,7 +225,7 @@ public final class ValidationUtils {
       @     && managerId.charAt(6) >= '0' && managerId.charAt(6) <= '9'
       @     && managerId.charAt(7) >= '0' && managerId.charAt(7) <= '9');
       @*/
-    public static /*@ pure @*/ boolean isValidManagerId(String managerId) {
+    public static /*@ pure @*/ boolean isValidManagerId(/*@ nullable @*/ String managerId) {
         return managerId != null
                 && managerId.length() == 8
                 && managerId.charAt(0) == 'M'
@@ -305,7 +305,7 @@ public final class ValidationUtils {
       @ ensures \result <==> (name != null
       @     && name.matches("[A-Za-z][A-Za-z\\s'-]*[A-Za-z'-][A-Za-z\\s'-]*"));
       @*/
-    public static /*@ pure @*/ boolean isValidName(String name) {
+    public static /*@ pure @*/ boolean isValidName(/*@ nullable @*/ String name) {
         return name != null && name.matches(NAME_PATTERN);
     }
 
@@ -314,7 +314,7 @@ public final class ValidationUtils {
       @ ensures \result <==> (contact != null
       @     && contact.matches("(?=(?:\\D*\\d){7})[+\\d\\s()\\-]+"));
       @*/
-    public static /*@ pure @*/ boolean isValidContact(String contact) {
+    public static /*@ pure @*/ boolean isValidContact(/*@ nullable @*/ String contact) {
         return contact != null && contact.matches(CONTACT_PATTERN);
     }
 
@@ -341,7 +341,7 @@ public final class ValidationUtils {
       @     && isDigit(customerId.charAt(7))
       @     && isDigit(customerId.charAt(8)));
       @*/
-    private /*@ spec_public @*/ static /*@ pure @*/ boolean isRegularCustomerId(String customerId) {
+    private /*@ spec_public @*/ static /*@ pure @*/ boolean isRegularCustomerId(/*@ nullable @*/ String customerId) {
         return customerId != null
                 && customerId.length() == 9
                 && customerId.charAt(0) == 'C'
@@ -358,10 +358,9 @@ public final class ValidationUtils {
     /** True exactly when Integer.parseInt accepts the trimmed input. */
     /*@ private normal_behavior
       @ assignable \nothing;
-      @ ensures input == null ==> !\result;
-      @ ensures \result ==> input != null;
+      @ ensures \result <==> (input != null && Integer.parseable(input.trim(), 10));
       @*/
-    private /*@ spec_public @*/ static /*@ pure @*/ boolean isIntegerText(String input) {
+    private /*@ spec_public @*/ static /*@ pure @*/ boolean isIntegerText(/*@ nullable @*/ String input) {
         if (input == null) {
             return false;
         }

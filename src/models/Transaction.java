@@ -17,39 +17,32 @@ public class Transaction {
         COMPLETED,
         FAILED
     }
-    private /*@ spec_public nullable @*/ TransactionStatus status;
+    private /*@ spec_public @*/ TransactionStatus status;
+
+    //@ public invariant status != null;
 
     //@ public initially status == TransactionStatus.PENDING;
     //@ public constraint account == \old(account) && transactionType == \old(transactionType);
     //@ public constraint transactionId == \old(transactionId) && date == \old(date);
     //@ public constraint \old(status) != TransactionStatus.PENDING ==> status == \old(status);
 
-    /*@ public behavior
-      @ assignable \everything;
+    /*@ public normal_behavior
+      @ assignable \nothing;
       @ ensures this.account == account;
       @ ensures this.amount == amount || (Double.isNaN(this.amount) && Double.isNaN(amount));
       @ ensures this.transactionType == transactionType;
       @ ensures this.transactionId == transactionId;
       @ ensures this.date == date;
       @ ensures date == null ==> dateOrder == 0L;
+      @ ensures date != null ==> dateOrder == \old(date.toEpochDay());
       @ ensures balanceAfter == balance || (Double.isNaN(balanceAfter) && Double.isNaN(balance));
       @ ensures status == TransactionStatus.PENDING;
-      @ signals_only RuntimeException;
       @*/
     public Transaction(/*@ nullable @*/ Account account, double amount,
                        /*@ nullable @*/ TransactionType transactionType,
                        /*@ nullable @*/ String transactionId,
                        /*@ nullable @*/ LocalDate date, double balance) {
-        long calculatedDateOrder;
-        try {
-            calculatedDateOrder = date == null ? 0L : date.toEpochDay();
-        } finally {
-            // LocalDate.toEpochDay() does not mutate an unrelated bank account.
-            //@ assume account == null || (account.accountNumber != null && account.customer != null && account.status != null);
-            //@ assume account == null || (account.balance > Double.NEGATIVE_INFINITY && !Double.isNaN(account.balance));
-            //@ assume account == null || \invariant_for(account.customer);
-            //@ assume Account.accountCounter >= 0;
-        }
+        long calculatedDateOrder = date == null ? 0L : date.toEpochDay();
         this.account = account;
         this.amount = amount;
         this.transactionType = transactionType;
@@ -62,17 +55,20 @@ public class Transaction {
 
     /*@ public normal_behavior
       @ assignable \nothing;
+      @ reads amount;
       @ ensures \result == amount || (Double.isNaN(\result) && Double.isNaN(amount));
+      @ ensures amount == 0.0 ==> 1.0/\result == 1.0/amount;
       @*/
-    public /*@ pure @*/ double getAmount() {
+    public /*@ strictly_pure @*/ double getAmount() {
         return amount;
     }
 
     /*@ public normal_behavior
       @ assignable \nothing;
+      @ reads transactionType;
       @ ensures \result == transactionType;
       @*/
-    public /*@ pure @*/ /*@ nullable @*/ TransactionType getTransactionType() {
+    public /*@ strictly_pure @*/ /*@ nullable @*/ TransactionType getTransactionType() {
         return transactionType;
     }
 
@@ -87,7 +83,7 @@ public class Transaction {
       @ assignable \nothing;
       @ ensures \result == account;
       @*/
-    public /*@ pure @*/ /*@ nullable @*/ Account getAccount() {
+    public /*@ spec_pure @*/ /*@ nullable @*/ Account getAccount() {
         return account;
     }
 
@@ -109,9 +105,10 @@ public class Transaction {
 
     /*@ public normal_behavior
       @ assignable \nothing;
+      @ reads dateOrder;
       @ ensures \result == dateOrder;
       @*/
-    public /*@ pure @*/ long getDateOrder() {
+    public /*@ strictly_pure @*/ long getDateOrder() {
         return dateOrder;
     }
 
@@ -119,26 +116,30 @@ public class Transaction {
       @ assignable \nothing;
       @ ensures \result == status;
       @*/
-    public /*@ pure @*/ /*@ nullable @*/ TransactionStatus getStatus() {
+    public /*@ pure @*/ TransactionStatus getStatus() {
         return status;
     }
 
     /*@ public normal_behavior
-      @ requires this.status == TransactionStatus.PENDING;
+      @ requires this.status == TransactionStatus.PENDING && status != null;
       @ assignable this.status;
       @ ensures this.status == status;
       @ also
       @ public exceptional_behavior
       @ requires this.status != TransactionStatus.PENDING;
       @ assignable \nothing;
-      @ signals_only RuntimeException;
+      @ signals_only IllegalStateException;
+      @ also public exceptional_behavior
+      @ requires this.status == TransactionStatus.PENDING && status == null;
+      @ assignable \nothing;
+      @ signals_only IllegalArgumentException;
       @*/
     public void setStatus(/*@ nullable @*/ TransactionStatus status) {
         if (this.status != TransactionStatus.PENDING) {
             throw new IllegalStateException(
-                    "Transaction " + transactionId + " is already " + this.status +
-                    " and cannot change to " + status);
+                    "A terminal transaction cannot change status.");
         }
+        if (status == null) throw new IllegalArgumentException("Transaction status must not be null.");
         this.status = status;
     }
 

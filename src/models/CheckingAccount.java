@@ -43,6 +43,7 @@ public class CheckingAccount extends Account{
     
     /*@ normal_behavior
     @ ensures \result >=0 && !Double.isNaN(\result);
+    @ ensures \result == overdraftLimit;
     @ pure
     @*/
     public double getOverdraftLimit() {
@@ -60,6 +61,7 @@ public class CheckingAccount extends Account{
     
     /*@ normal_behavior
     @ ensures \result >=0 && !Double.isNaN(\result);
+    @ ensures \result == monthlyFee;
     @ pure
     @*/
     public double getMonthlyFee() {
@@ -77,8 +79,9 @@ public class CheckingAccount extends Account{
 
     /*@ also
     @ public normal_behavior
-    @   ensures \result.equals("Checking");
-    @ pure
+    @   ensures \result == "Checking";
+    @ reads \nothing;
+    @ no_state
     @*/
     @Override
     public String getAccountType() {
@@ -100,8 +103,8 @@ public class CheckingAccount extends Account{
     @Override
     public String getCreationMessage() {
         return super.getCreationMessage() +
-               "\n   Overdraft Limit: $" + String.format( "%.2f", overdraftLimit) +
-               "\n   Monthly Fee: $" + String.format( "%.2f", monthlyFee);
+               "\n   Overdraft Limit: $" + String.format(java.util.Locale.US, "%.2f", overdraftLimit) +
+               "\n   Monthly Fee: $" + String.format(java.util.Locale.US, "%.2f", monthlyFee);
     }
 
     /*@ also
@@ -142,15 +145,15 @@ public class CheckingAccount extends Account{
     @   ensures balance == \old(balance) - amount;
     @ also
     @ public exceptional_behavior
-    @   requires !Double.isNaN(amount);
-    @   requires amount <= 0 || !isWithinTransactionLimit(amount) || balance - amount < -overdraftLimit;
+    @   requires Double.isNaN(amount) || amount <= 0 || !isWithinTransactionLimit(amount) || balance - amount < -overdraftLimit;
+    @   signals (Exception e) Double.isNaN(amount) ==> e instanceof InvalidAmountException;
     @   assignable \nothing;
     @   signals_only InvalidAmountException, InsufficientfundsException, OverdraftExceededException;
     @*/
     @Override
     public void withdraw(double amount) throws InvalidAmountException, InsufficientfundsException, OverdraftExceededException {
         synchronized (withdrawLock) {
-            if (amount <= 0) {
+            if (Double.isNaN(amount) || amount <= 0) {
                 throw new InvalidAmountException("Withdrawal amount must be positive.");
             }
 
@@ -160,8 +163,8 @@ public class CheckingAccount extends Account{
 
             if (newBalance < -overdraftLimit) {
                 throw new OverdraftExceededException(
-                        "Withdrawal of $" + String.format( "%.2f", amount) +
-                                " would exceed overdraft limit of $" + String.format( "%.2f", overdraftLimit)
+                        "Withdrawal of $" + String.format(java.util.Locale.US, "%.2f", amount) +
+                                " would exceed overdraft limit of $" + String.format(java.util.Locale.US, "%.2f", overdraftLimit)
                 );
             }
 
@@ -169,13 +172,14 @@ public class CheckingAccount extends Account{
 
             if (newBalance < 0) {
                 System.out.println("⚠ Account is now overdrawn. Overdraft used: $" +
-                        String.format("%.2f", Math.abs(newBalance)));
+                        String.format(java.util.Locale.US, "%.2f", Math.abs(newBalance)));
             }
         }
     }
     
     /*@ public normal_behavior
     @   assignable \nothing;
+    @ ensures \result <==> customer.getCustomerType() == CustomerType.PREMIUM;
     @ pure
     @*/
     public boolean isPremiumCustomer() {
@@ -205,9 +209,9 @@ public class CheckingAccount extends Account{
     public String getAccountDetails(){
         String feeInfo = isPremiumCustomer()
             ? "Waived (Premium Customer)"
-            : "$" + String.format("%.2f", monthlyFee);
+            : "$" + String.format(java.util.Locale.US, "%.2f", monthlyFee);
         return super.getAccountDetails() +
-               "\n  Overdraft Limit: $" + String.format("%,.2f", overdraftLimit) +
+               "\n  Overdraft Limit: $" + String.format(java.util.Locale.US, "%,.2f", overdraftLimit) +
                "\n  Monthly Fee: " + feeInfo;
     }
 }

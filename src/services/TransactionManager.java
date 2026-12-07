@@ -18,7 +18,8 @@ public class TransactionManager {
       @*/
 
     /*@ public normal_behavior
-      @ assignable \everything;
+      @ assignable \nothing;
+      @ ensures transactionsMap.isEmpty();
       @ ensures transactionsMap != null;
       @ ensures transactionCount == 0;
       @*/
@@ -27,14 +28,14 @@ public class TransactionManager {
         this.transactionCount = 0;
     }
 
-    /*@ private normal_behavior
+    /*@ public normal_behavior
       @ assignable \nothing;
       @ ensures currentCount == Integer.MAX_VALUE
       @      ==> \result == Integer.MIN_VALUE;
       @ ensures currentCount != Integer.MAX_VALUE
       @      ==> \result == currentCount + 1;
       @*/
-    private /*@ pure @*/ int nextTransactionCount(int currentCount) {
+    private /*@ spec_public spec_pure @*/ int nextTransactionCount(int currentCount) {
         if (currentCount == Integer.MAX_VALUE) {
             return Integer.MIN_VALUE;
         }
@@ -60,52 +61,77 @@ public class TransactionManager {
         return "TXN" + sequence;
     }
 
-    /*@ public behavior
-      @ requires transaction != null;
-      @ assignable \everything;
-      @ ensures \old(transactionCount) == Integer.MAX_VALUE
-      @      ==> transactionCount == Integer.MIN_VALUE;
-      @ ensures \old(transactionCount) != Integer.MAX_VALUE
-      @      ==> transactionCount == \old(transactionCount) + 1;
-      @ signals (Exception e) true;
-      @ signals_only Exception;
+    /*@ public normal_behavior
+      @ ensures \result <==> after.length == before.length + 1
+      @     && after[before.length] == transaction
+      @     && (\forall int k; 0 <= k && k < before.length; after[k] == before[k]);
+      @ model public static no_state boolean isAppend(\seq<Transaction> before, \seq<Transaction> after, Transaction transaction);
       @*/
-    public void addTransaction(Transaction transaction) {
+
+    /*@ public behavior
+      @ requires transaction != null && transaction.account != null;
+      @ requires \invariant_for(transaction.account);
+      @ assignable transactionsMap.objectState, transactionCount, System.out.outputText;
+      @ ensures transactionCount == nextTransactionCount(\old(transactionCount));
+      @ ensures transactionsMap.get(transaction.account.accountNumber) != null;
+      @ ensures isAppend(\old(transactionsMap.get(transaction.account.accountNumber)) == null
+      @       ? \seq.<Transaction>empty() : \old(transactionsMap.get(transaction.account.accountNumber).values),
+      @       transactionsMap.get(transaction.account.accountNumber).values, transaction);
+      @ ensures transactionsMap.get(transaction.account.accountNumber) != null && transactionsMap.modelMap == \old(transactionsMap.modelMap).put(transaction.account.accountNumber.uniqueHash, transactionsMap.get(transaction.account.accountNumber));
+      @ ensures transactionsMap.keys == \old(transactionsMap.keys).add(transaction.account.accountNumber.uniqueHash);
+      @ signals (RuntimeException e) transactionCount == nextTransactionCount(\old(transactionCount))
+      @     && transactionsMap.get(transaction.account.accountNumber) != null
+      @     && isAppend(\old(transactionsMap.get(transaction.account.accountNumber)) == null
+      @       ? \seq.<Transaction>empty() : \old(transactionsMap.get(transaction.account.accountNumber).values),
+      @       transactionsMap.get(transaction.account.accountNumber).values, transaction);
+      @ signals (RuntimeException e) transactionsMap.get(transaction.account.accountNumber) != null && transactionsMap.modelMap == \old(transactionsMap.modelMap).put(transaction.account.accountNumber.uniqueHash, transactionsMap.get(transaction.account.accountNumber))
+      @     && transactionsMap.keys == \old(transactionsMap.keys).add(transaction.account.accountNumber.uniqueHash);
+      @ signals_only RuntimeException;
+      @ also public exceptional_behavior
+      @ requires transaction == null || transaction.account == null;
+      @ assignable \nothing;
+      @ signals_only IllegalArgumentException;
+      @*/
+    public void addTransaction(/*@ nullable @*/ Transaction transaction) {
         addTransaction(transaction, true);
     }
-    
-    /**
-     * Add transaction with optional file write
-     * @param transaction Transaction to add
-     * @param writeToFile Whether to write to file (false when loading from file)
-     */
-    /*@ public behavior
-      @ requires transaction != null;
-      @ assignable \everything;
-      @ ensures \old(transactionCount) == Integer.MAX_VALUE
-      @      ==> transactionCount == Integer.MIN_VALUE;
-      @ ensures \old(transactionCount) != Integer.MAX_VALUE
-      @      ==> transactionCount == \old(transactionCount) + 1;
-      @ signals (Exception e) true;
-      @ signals_only Exception;
-      @*/
-    public void addTransaction(Transaction transaction, boolean writeToFile) {
-        int previousTransactionCount = transactionCount;
-        String accountNumber = transaction.getAccount().getAccountNumber();
-        int nextCount = nextTransactionCount(previousTransactionCount);
 
-        List<Transaction> accountTransactions = transactionsMap.getOrDefault(accountNumber, new ArrayList<>());
-        accountTransactions.add(transaction);
-        transactionsMap.put(accountNumber, accountTransactions);
-        if (writeToFile) {
-            try {
-                fileOps.writeTransactionToFile(transaction);
-            } catch (RuntimeException | Error exception) {
-                transactionCount = nextCount;
-                throw exception;
-            }
-        }
-        transactionCount = nextCount;
+    /*@ public behavior
+      @ requires transaction != null && transaction.account != null;
+      @ requires \invariant_for(transaction.account);
+      @ assignable transactionsMap.objectState, transactionCount, System.out.outputText;
+      @ ensures transactionCount == nextTransactionCount(\old(transactionCount));
+      @ ensures transactionsMap.get(transaction.account.accountNumber) != null;
+      @ ensures isAppend(\old(transactionsMap.get(transaction.account.accountNumber)) == null
+      @       ? \seq.<Transaction>empty() : \old(transactionsMap.get(transaction.account.accountNumber).values),
+      @       transactionsMap.get(transaction.account.accountNumber).values, transaction);
+      @ ensures transactionsMap.get(transaction.account.accountNumber) != null && transactionsMap.modelMap == \old(transactionsMap.modelMap).put(transaction.account.accountNumber.uniqueHash, transactionsMap.get(transaction.account.accountNumber));
+      @ ensures transactionsMap.keys == \old(transactionsMap.keys).add(transaction.account.accountNumber.uniqueHash);
+      @ signals (RuntimeException e) transactionCount == nextTransactionCount(\old(transactionCount))
+      @     && transactionsMap.get(transaction.account.accountNumber) != null
+      @     && isAppend(\old(transactionsMap.get(transaction.account.accountNumber)) == null
+      @       ? \seq.<Transaction>empty() : \old(transactionsMap.get(transaction.account.accountNumber).values),
+      @       transactionsMap.get(transaction.account.accountNumber).values, transaction);
+      @ signals (RuntimeException e) transactionsMap.get(transaction.account.accountNumber) != null && transactionsMap.modelMap == \old(transactionsMap.modelMap).put(transaction.account.accountNumber.uniqueHash, transactionsMap.get(transaction.account.accountNumber))
+      @     && transactionsMap.keys == \old(transactionsMap.keys).add(transaction.account.accountNumber.uniqueHash);
+      @ signals_only RuntimeException;
+      @ also public exceptional_behavior
+      @ requires transaction == null || transaction.account == null;
+      @ assignable \nothing;
+      @ signals_only IllegalArgumentException;
+      @*/
+    public void addTransaction(/*@ nullable @*/ Transaction transaction, boolean writeToFile) {
+        if (transaction == null || transaction.getAccount() == null)
+            throw new IllegalArgumentException("A registered transaction must have an account.");
+        String accountNumber = transaction.getAccount().getAccountNumber();
+        /*@ nullable @*/ List<Transaction> previous = transactionsMap.get(accountNumber);
+        List<Transaction> updated = previous == null ? new ArrayList<>() : new ArrayList<>(previous);
+        updated.add(transaction);
+        transactionsMap.put(accountNumber, updated);
+        transactionCount = nextTransactionCount(transactionCount);
+        // Registration commits in memory before optional persistence. A persistence
+        // exception preserves this committed occurrence and the incremented count.
+        if (writeToFile) fileOps.writeTransactionToFile(transaction);
     }
 
 //    public void resizeArray() {
@@ -229,286 +255,329 @@ public class TransactionManager {
 
     /*@ public behavior
       @ assignable \nothing;
-      @ ensures \result != null && \fresh(\result);
-      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
-      @ ensures transactionsMap.get(accountNumber) != null
-      @      ==> \result.size() == transactionsMap.get(accountNumber).size();
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
+      @ ensures \result instanceof TransactionQueryResult && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==>
+      @     ((TransactionQueryResult)\result).input.length == 0;
+      @ ensures transactionsMap.get(accountNumber) != null ==>
+      @     ((TransactionQueryResult)\result).input == \old(transactionsMap.get(accountNumber).values);
+      @ ensures ((TransactionQueryResult)\result).matches(
+      @     ((TransactionQueryResult)\result).input.length, 0, null, 0.0, 0.0);
+      @ ensures \result.size() == ((TransactionQueryResult)\result).input.length;
+      @ ensures (\forall int k; 0 <= k && k < \result.size()-1;
+      @     \result.values[k] != null && \result.values[k+1] != null
+      @     && precedes(\result.values[k], \result.values[k+1], false));
       @ signals_only NullPointerException, IllegalStateException;
       @*/
-    public /*@ pure @*/ List<Transaction> getTransactionsByAccount(
-            /*@ nullable @*/ String accountNumber) {
+    public /*@ pure @*/ List<Transaction> getTransactionsByAccount(/*@ nullable @*/ String accountNumber) {
         /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
-        if (stored == null) {
-            stored = new ArrayList<>();
-        }
-        return sortTransactionsByDate(new ArrayList<>(stored));
+        if (stored == null) stored = new ArrayList<>();
+        return selectAndSort(stored, 0, null, 0.0, 0.0, false);
+    }
+
+    /*@ public behavior
+      @ assignable \nothing;
+      @ ensures \result instanceof TransactionQueryResult && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==>
+      @     ((TransactionQueryResult)\result).input.length == 0;
+      @ ensures transactionsMap.get(accountNumber) != null ==>
+      @     ((TransactionQueryResult)\result).input == \old(transactionsMap.get(accountNumber).values);
+      @ ensures ((TransactionQueryResult)\result).matches(
+      @     ((TransactionQueryResult)\result).input.length, 0, null, 0.0, 0.0);
+      @ ensures \result.size() == ((TransactionQueryResult)\result).input.length;
+      @ ensures (\forall int k; 0 <= k && k < \result.size()-1;
+      @     \result.values[k] != null && \result.values[k+1] != null
+      @     && precedes(\result.values[k], \result.values[k+1], true));
+      @ signals_only NullPointerException, IllegalStateException;
+      @*/
+    public /*@ pure @*/ List<Transaction> getTransactionsByAccountSortedByAmount(/*@ nullable @*/ String accountNumber) {
+        /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
+        if (stored == null) stored = new ArrayList<>();
+        return selectAndSort(stored, 0, null, 0.0, 0.0, true);
+    }
+
+    /*@ public behavior
+      @ assignable \nothing;
+      @ ensures \result instanceof TransactionQueryResult && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==>
+      @     ((TransactionQueryResult)\result).input.length == 0;
+      @ ensures transactionsMap.get(accountNumber) != null ==>
+      @     ((TransactionQueryResult)\result).input == \old(transactionsMap.get(accountNumber).values);
+      @ ensures ((TransactionQueryResult)\result).matches(
+      @     ((TransactionQueryResult)\result).input.length, 1, type, 0.0, 0.0);
+      @ ensures (\forall int k; 0 <= k && k < \result.size()-1;
+      @     \result.values[k] != null && \result.values[k+1] != null
+      @     && precedes(\result.values[k], \result.values[k+1], false));
+      @ signals_only NullPointerException, IllegalStateException;
+      @*/
+    public /*@ pure @*/ List<Transaction> filterTransactionsByType(/*@ nullable @*/ String accountNumber, /*@ nullable @*/ TransactionType type) {
+        /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
+        if (stored == null) stored = new ArrayList<>();
+        return selectAndSort(stored, 1, type, 0.0, 0.0, false);
+    }
+
+    /*@ public behavior
+      @ assignable \nothing;
+      @ ensures \result instanceof TransactionQueryResult && \fresh(\result);
+      @ ensures transactionsMap.get(accountNumber) == null ==>
+      @     ((TransactionQueryResult)\result).input.length == 0;
+      @ ensures transactionsMap.get(accountNumber) != null ==>
+      @     ((TransactionQueryResult)\result).input == \old(transactionsMap.get(accountNumber).values);
+      @ ensures ((TransactionQueryResult)\result).matches(
+      @     ((TransactionQueryResult)\result).input.length, 2, null, minAmount, maxAmount);
+      @ ensures (\forall int k; 0 <= k && k < \result.size()-1;
+      @     \result.values[k] != null && \result.values[k+1] != null
+      @     && precedes(\result.values[k], \result.values[k+1], false));
+      @ signals_only NullPointerException, IllegalStateException;
+      @*/
+    public /*@ pure @*/ List<Transaction> filterTransactionsByAmountRange(/*@ nullable @*/ String accountNumber, double minAmount, double maxAmount) {
+        /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
+        if (stored == null) stored = new ArrayList<>();
+        return selectAndSort(stored, 2, null, minAmount, maxAmount, false);
     }
 
     /*@ private behavior
-      @ requires source != null;
+      @ requires 0 <= mode && mode <= 2;
       @ assignable \nothing;
       @ ensures \result != null && \fresh(\result);
-      @ ensures \result.size() == source.size();
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
+      @ ensures \result.input == \old(source.values);
+      @ ensures 0 <= \result.input.length && \result.input.length <= Integer.MAX_VALUE;
+      @ ensures \result.matches(\result.input.length, mode, type, min, max);
+      @ ensures mode == 0 ==> \result.size() == source.size();
+      @ ensures (\forall int k; 0 <= k && k < source.size(); source.values[k] != null);
+      @ ensures (\forall int k; 0 <= k && k < \result.size()-1;
+      @     \result.values[k] != null && \result.values[k+1] != null
+      @     && precedes(\result.values[k], \result.values[k+1], byAmount));
       @ signals_only NullPointerException, IllegalStateException;
       @*/
-    private /*@ pure @*/ List<Transaction> sortTransactionsByDate(List<Transaction> source) {
-        int resultSize = source.size();
-        if (resultSize < 0) {
-            throw new IllegalStateException("Negative transaction list size.");
-        }
-        Transaction[] ordered = new Transaction[resultSize];
-        int copyIndex = 0;
-        //@ loop_invariant 0 <= copyIndex && copyIndex <= resultSize;
-        //@ decreases resultSize - copyIndex;
-        //@ loop_writes ordered[*], copyIndex;
-        while (copyIndex < resultSize) {
-            ordered[copyIndex] = source.get(copyIndex);
-            copyIndex++;
-        }
-        int sortIndex = 1;
-        int insertionIndex = 0;
-        /*@ nullable @*/ Transaction current = null;
-        //@ loop_invariant 1 <= sortIndex && sortIndex - 1 <= resultSize;
-        //@ decreases resultSize - (sortIndex - 1);
-        //@ loop_writes ordered[*], sortIndex, insertionIndex, current;
-        while (sortIndex < resultSize) {
-            current = ordered[sortIndex];
-            insertionIndex = sortIndex;
-            //@ loop_invariant 0 <= insertionIndex && insertionIndex <= sortIndex;
-            //@ decreases insertionIndex;
-            //@ loop_writes ordered[*], insertionIndex;
-            while (insertionIndex > 0) {
-                /*@ nullable @*/ Transaction previous = ordered[insertionIndex - 1];
-                if (previous == null || current == null) {
-                    throw new NullPointerException();
-                }
-                if (previous.getDate() == null || current.getDate() == null) {
-                    throw new NullPointerException();
-                }
-                if (previous.getDateOrder() >= current.getDateOrder()) {
-                    break;
-                }
-                ordered[insertionIndex] = previous;
-                insertionIndex--;
+    private /*@ pure @*/ TransactionQueryResult selectAndSort(List<Transaction> source, int mode,
+            /*@ nullable @*/ TransactionType type, double min, double max, boolean byAmount) {
+        int n = source.size();
+        if (n < 0) throw new IllegalStateException("Negative transaction list size.");
+        TransactionQueryResult result = new TransactionQueryResult();
+        //@ set result.input = source.values;
+        //@ set result.sourceIndex = new int[n];
+        //@ set result.resultIndex = new int[n];
+        int i = 0;
+        /*@ loop_invariant 0 <= i && i <= n;
+          @ loop_invariant result.matches(i, mode, type, min, max);
+          @ loop_invariant mode == 0 ==> result.size() == i;
+          @ loop_invariant (\forall int k; 0 <= k && k < i; source.values[k] != null && \invariant_for(source.values[k]));
+          @ loop_writes i, result.values, result.sourceIndex[*], result.resultIndex[*];
+          @ decreases n-i;
+          @*/
+        while (i < n) {
+            /*@ nullable @*/ Transaction t = source.get(i);
+            if (t == null) throw new NullPointerException("Null transaction.");
+            //@ assert \invariant_for(t);
+            //@ set result.resultIndex[i] = -1;
+            if (mode == 0 || (mode == 1 && t.getTransactionType() == type)
+                    || (mode == 2 && t.getAmount() >= min && t.getAmount() <= max)) {
+                //@ ghost int output = result.size();
+                result.add(t);
+                //@ set result.sourceIndex[output] = i;
+                //@ set result.resultIndex[i] = output;
             }
-            ordered[insertionIndex] = current;
-            sortIndex++;
+            i++;
         }
-        List<Transaction> sortedResult = new ArrayList<>();
-        int outputIndex = 0;
-        //@ loop_invariant 0 <= outputIndex && outputIndex <= resultSize;
-        //@ loop_invariant sortedResult.size() == outputIndex;
-        //@ decreases resultSize - outputIndex;
-        //@ loop_writes sortedResult.*, outputIndex;
-        while (outputIndex < resultSize) {
-            sortedResult.add(ordered[outputIndex]);
-            outputIndex++;
-        }
-        return sortedResult;
+        sortSelected(result, mode, type, min, max, byAmount);
+        return result;
+    }
+
+    /*@ public normal_behavior
+      @ ensures \result == (Double.isNaN(left) || (!Double.isNaN(right)
+      @     && (left > right || (left == right && (left != 0.0 || 1.0/left >= 1.0/right)))));
+      @*/
+    private static /*@ spec_public no_state @*/ boolean amountOrder(double left, double right) {
+        return Double.isNaN(left) || (!Double.isNaN(right)
+            && (left > right || (left == right && (left != 0.0 || 1.0/left >= 1.0/right))));
+    }
+
+    /*@ public normal_behavior
+      @ reads left.amount, right.amount, left.dateOrder, right.dateOrder;
+      @ ensures \result == (byAmount ? amountOrder(left.amount, right.amount) : left.dateOrder >= right.dateOrder);
+      @*/
+    private static /*@ spec_public spec_pure @*/ boolean precedes(Transaction left, Transaction right, boolean byAmount) {
+        return byAmount ? amountOrder(left.getAmount(), right.getAmount()) : left.getDateOrder() >= right.getDateOrder();
+    }
+
+    /*@ private normal_behavior
+      @ assignable \nothing;
+      @ ensures precedes(left, right, byAmount) || precedes(right, left, byAmount);
+      @*/
+    private static /*@ pure @*/ boolean orderingIsTotal(Transaction left, Transaction right, boolean byAmount) {
+        return true;
     }
 
     /*@ private behavior
-      @ requires source != null;
-      @ assignable \nothing;
-      @ ensures \result != null && \fresh(\result);
-      @ ensures \result.size() == source.size();
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
-      @ signals_only NullPointerException, IllegalStateException;
+      @ requires 0 <= list.input.length && list.input.length <= Integer.MAX_VALUE;
+      @ requires list.matches(list.input.length, mode, type, min, max);
+      @ requires (\forall int k; 0 <= k && k < list.input.length; list.input[k] != null ==> \invariant_for(list.input[k]));
+      @ assignable list.objectState, list.sourceIndex[*], list.resultIndex[*];
+      @ ensures list.matches(list.input.length, mode, type, min, max);
+      @ ensures list.size() == \old(list.size());
+      @ ensures (\forall int k; 0 <= k && k < list.size()-1;
+      @     list.values[k] != null && list.values[k+1] != null
+      @     && precedes(list.values[k], list.values[k+1], byAmount));
+      @ signals_only NullPointerException;
       @*/
-    private /*@ pure @*/ List<Transaction> sortTransactionsByAmount(List<Transaction> source) {
-        int resultSize = source.size();
-        if (resultSize < 0) {
-            throw new IllegalStateException("Negative transaction list size.");
+    private static void sortSelected(TransactionQueryResult list, int mode,
+            /*@ nullable @*/ TransactionType type, double min, double max, boolean byAmount) {
+        int n = list.size();
+        // The previous date sorter rejected null dates only when comparing two entries.
+        int checked = 0;
+        /*@ loop_invariant 0 <= checked && checked <= n;
+          @ loop_writes checked;
+          @ decreases n-checked;
+          @*/
+        while (checked < n) {
+            if (!byAmount && n > 1 && list.get(checked).getDate() == null)
+                throw new NullPointerException("Null transaction date.");
+            checked++;
         }
-        Transaction[] ordered = new Transaction[resultSize];
-        int copyIndex = 0;
-        //@ loop_invariant 0 <= copyIndex && copyIndex <= resultSize;
-        //@ decreases resultSize - copyIndex;
-        //@ loop_writes ordered[*], copyIndex;
-        while (copyIndex < resultSize) {
-            ordered[copyIndex] = source.get(copyIndex);
-            copyIndex++;
+        int i = 1;
+        /*@ loop_invariant 1 <= i && i-1 <= n;
+          @ loop_invariant list.size() == n;
+          @ loop_invariant list.matches(list.input.length, mode, type, min, max);
+          @ loop_invariant (\forall int k; 0 <= k && k < i-1;
+          @     precedes(list.values[k], list.values[k+1], byAmount));
+          @ loop_writes i, list.objectState, list.sourceIndex[*], list.resultIndex[*];
+          @ decreases n-(i-1);
+          @*/
+        while (i < n) {
+            insertAt(list, i, mode, type, min, max, byAmount);
+            i++;
         }
-        int sortIndex = 1;
-        int insertionIndex = 0;
-        /*@ nullable @*/ Transaction current = null;
-        //@ loop_invariant 1 <= sortIndex && sortIndex - 1 <= resultSize;
-        //@ decreases resultSize - (sortIndex - 1);
-        //@ loop_writes ordered[*], sortIndex, insertionIndex, current;
-        while (sortIndex < resultSize) {
-            current = ordered[sortIndex];
-            insertionIndex = sortIndex;
-            //@ loop_invariant 0 <= insertionIndex && insertionIndex <= sortIndex;
-            //@ decreases insertionIndex;
-            //@ loop_writes ordered[*], insertionIndex;
-            while (insertionIndex > 0) {
-                /*@ nullable @*/ Transaction previous = ordered[insertionIndex - 1];
-                if (previous == null || current == null) {
-                    throw new NullPointerException();
-                }
-                double previousAmount = previous.getAmount();
-                double currentAmount = current.getAmount();
-                boolean previousIsLessThanCurrent;
-                if (previousAmount != previousAmount) {
-                    previousIsLessThanCurrent = false;
-                } else if (currentAmount != currentAmount) {
-                    previousIsLessThanCurrent = true;
-                } else if (previousAmount == currentAmount) {
-                    previousIsLessThanCurrent = previousAmount == 0.0
-                            && 1.0 / previousAmount < 0.0
-                            && 1.0 / currentAmount > 0.0;
-                } else {
-                    previousIsLessThanCurrent = previousAmount < currentAmount;
-                }
-                if (!previousIsLessThanCurrent) {
-                    break;
-                }
-                ordered[insertionIndex] = previous;
-                insertionIndex--;
-            }
-            ordered[insertionIndex] = current;
-            sortIndex++;
-        }
-        List<Transaction> sortedResult = new ArrayList<>();
-        int outputIndex = 0;
-        //@ loop_invariant 0 <= outputIndex && outputIndex <= resultSize;
-        //@ loop_invariant sortedResult.size() == outputIndex;
-        //@ decreases resultSize - outputIndex;
-        //@ loop_writes sortedResult.*, outputIndex;
-        while (outputIndex < resultSize) {
-            sortedResult.add(ordered[outputIndex]);
-            outputIndex++;
-        }
-        return sortedResult;
     }
 
-    /*@ public behavior
-      @ assignable \nothing;
-      @ ensures \result != null && \fresh(\result);
-      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
-      @ ensures transactionsMap.get(accountNumber) != null
-      @      ==> \result.size() == transactionsMap.get(accountNumber).size();
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
-      @ signals_only NullPointerException, IllegalStateException;
+    /*@ private normal_behavior
+      @ requires 0 <= list.input.length && list.input.length <= Integer.MAX_VALUE;
+      @ requires list.matches(list.input.length, mode, type, min, max);
+      @ requires (\forall int k; 0 <= k && k < list.input.length; list.input[k] != null ==> \invariant_for(list.input[k]));
+      @ requires 0 <= i && i < list.size();
+      @ requires (\forall int k; 0 <= k && k < i-1;
+      @     precedes(list.values[k], list.values[k+1], byAmount));
+      @ assignable list.objectState, list.sourceIndex[*], list.resultIndex[*];
+      @ ensures list.matches(list.input.length, mode, type, min, max);
+      @ ensures list.size() == \old(list.size());
+      @ ensures (\forall int k; 0 <= k && k < i;
+      @     precedes(list.values[k], list.values[k+1], byAmount));
       @*/
-    public /*@ pure @*/ List<Transaction> getTransactionsByAccountSortedByAmount(
-            /*@ nullable @*/ String accountNumber) {
-        /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
-        if (stored == null) {
-            stored = new ArrayList<>();
+    private static void insertAt(TransactionQueryResult list, int i, int mode,
+            /*@ nullable @*/ TransactionType type, double min, double max, boolean byAmount) {
+        int n = list.size(), j = i;
+        /*@ loop_invariant 0 <= j && j <= i;
+          @ loop_invariant list.size() == n;
+          @ loop_invariant list.matches(list.input.length, mode, type, min, max);
+          @ loop_invariant (\forall int k; 0 <= k && k < i && k != j-1;
+          @     precedes(list.values[k], list.values[k+1], byAmount));
+          @ loop_invariant 0 < j && j < i ==>
+          @     precedes(list.values[j-1], list.values[j+1], byAmount);
+          @ loop_writes j, list.objectState, list.sourceIndex[*], list.resultIndex[*];
+          @ decreases j;
+          @*/
+        while (j > 0) {
+            Transaction left = list.get(j-1), right = list.get(j);
+            if (precedes(left, right, byAmount)) break;
+            //@ ghost boolean totalOrder = orderingIsTotal(left, right, byAmount);
+            //@ assert precedes(right, left, byAmount);
+            swapOccurrences(list, j-1, j, mode, type, min, max);
+            j--;
         }
-        return sortTransactionsByAmount(new ArrayList<>(stored));
     }
 
-    /*@ public behavior
-      @ assignable \nothing;
-      @ ensures \result != null && \fresh(\result);
-      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
-      @ ensures transactionsMap.get(accountNumber) != null
-      @      ==> \result.size() <= transactionsMap.get(accountNumber).size();
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
-      @ signals_only NullPointerException, IllegalStateException;
+    /*@ private normal_behavior
+      @ requires 0 <= list.input.length && list.input.length <= Integer.MAX_VALUE;
+      @ requires list.matches(list.input.length, mode, type, min, max);
+      @ requires 0 <= a && a < b && b < list.size();
+      @ assignable list.objectState, list.sourceIndex[*], list.resultIndex[*];
+      @ ensures list.matches(list.input.length, mode, type, min, max);
+      @ ensures list.size() == \old(list.size());
+      @ ensures list.values[a] == \old(list.values[b]);
+      @ ensures list.values[b] == \old(list.values[a]);
+      @ ensures (\forall int k; 0 <= k && k < list.size() && k != a && k != b;
+      @     list.values[k] == \old(list.values[k]));
       @*/
-    public /*@ pure @*/ List<Transaction> filterTransactionsByType(
-            /*@ nullable @*/ String accountNumber,
-            /*@ nullable @*/ TransactionType type) {
-        /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
-        if (stored == null) {
-            stored = new ArrayList<>();
-        }
-        int storedSize = stored.size();
-        if (storedSize < 0) {
-            throw new IllegalStateException("Negative transaction list size.");
-        }
-        List<Transaction> result = new ArrayList<>();
-        int index = 0;
-        //@ loop_invariant 0 <= index && index <= storedSize;
-        //@ loop_invariant result.size() <= index;
-        //@ decreases storedSize - index;
-        //@ loop_writes result.*, index;
-        while (index < storedSize) {
-            Transaction transaction = stored.get(index);
-            if (transaction.getTransactionType() == type) {
-                result.add(transaction);
-            }
-            index++;
-        }
-        return sortTransactionsByDate(result);
+    private static void swapOccurrences(TransactionQueryResult list, int a, int b, int mode,
+            /*@ nullable @*/ TransactionType type, double min, double max) {
+        Transaction left = list.get(a), right = list.get(b);
+        //@ ghost int leftSource = list.sourceIndex[a];
+        //@ ghost int rightSource = list.sourceIndex[b];
+        //@ assert 0 <= leftSource && leftSource < list.input.length;
+        //@ assert 0 <= rightSource && rightSource < list.input.length;
+        //@ assert leftSource != rightSource;
+        list.set(a, right);
+        list.set(b, left);
+        //@ set list.sourceIndex[a] = rightSource;
+        //@ set list.sourceIndex[b] = leftSource;
+        //@ set list.resultIndex[rightSource] = a;
+        //@ set list.resultIndex[leftSource] = b;
     }
 
-    /*@ public behavior
-      @ assignable \nothing;
-      @ ensures \result != null && \fresh(\result);
-      @ ensures transactionsMap.get(accountNumber) == null ==> \result.isEmpty();
-      @ ensures transactionsMap.get(accountNumber) != null
-      @      ==> \result.size() <= transactionsMap.get(accountNumber).size();
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
-      @ signals_only NullPointerException, IllegalStateException;
+    /*@ public normal_behavior
+      @ ensures \result == (a == b || (Double.isNaN(a) && Double.isNaN(b)));
       @*/
-    public /*@ pure @*/ List<Transaction> filterTransactionsByAmountRange(
-            /*@ nullable @*/ String accountNumber, double minAmount, double maxAmount) {
-        /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
-        if (stored == null) {
-            stored = new ArrayList<>();
-        }
-        int storedSize = stored.size();
-        if (storedSize < 0) {
-            throw new IllegalStateException("Negative transaction list size.");
-        }
-        List<Transaction> result = new ArrayList<>();
-        int index = 0;
-        //@ loop_invariant 0 <= index && index <= storedSize;
-        //@ loop_invariant result.size() <= index;
-        //@ decreases storedSize - index;
-        //@ loop_writes result.*, index;
-        while (index < storedSize) {
-            Transaction transaction = stored.get(index);
-            if (transaction.getAmount() >= minAmount && transaction.getAmount() <= maxAmount) {
-                result.add(transaction);
-            }
-            index++;
-        }
-        return sortTransactionsByDate(result);
+    private static /*@ spec_public no_state @*/ boolean sameNumber(double a, double b) {
+        return a == b || (Double.isNaN(a) && Double.isNaN(b));
     }
+
+    /*@ public normal_behavior
+      @ reads partials[*], entries[0 .. entries.length-1].amount,
+      @     entries[0 .. entries.length-1].transactionType;
+      @ ensures \result <==> partials.length == entries.length
+      @     && (\forall int k; 0 <= k && k < partials.length;
+      @         entries[k] != null && sameNumber(partials[k], entries[k].transactionType == type
+      @             ? (k == 0 ? 0.0 : partials[k-1]) + entries[k].amount
+      @             : (k == 0 ? 0.0 : partials[k-1])))
+      @     && sameNumber(total, partials.length == 0 ? 0.0 : partials[partials.length-1]);
+      @ model public static spec_pure boolean isAccumulation(\seq<Transaction> entries,
+      @     nullable TransactionType type, double total, double[] partials);
+      @*/
 
     /*@ public behavior
       @ assignable \nothing;
       @ ensures transactionsMap.get(accountNumber) == null ==> \result == 0.0;
-      @ signals (NullPointerException e) true;
-      @ signals (IllegalStateException e) true;
+      @ ensures transactionsMap.get(accountNumber) != null ==>
+      @     (\exists double[] partials; partials != null;
+      @         isAccumulation(transactionsMap.get(accountNumber).values, type, \result, partials));
       @ signals_only NullPointerException, IllegalStateException;
       @*/
     public /*@ pure @*/ double calculateTotalByType(
-            /*@ nullable @*/ String accountNumber,
-            /*@ nullable @*/ TransactionType type) {
+            /*@ nullable @*/ String accountNumber, /*@ nullable @*/ TransactionType type) {
         /*@ nullable @*/ List<Transaction> stored = transactionsMap.get(accountNumber);
-        if (stored == null) {
-            return 0.0;
-        }
-        int storedSize = stored.size();
-        if (storedSize < 0) {
-            throw new IllegalStateException("Negative transaction list size.");
-        }
+        if (stored == null) return 0.0;
+        return sumSelected(stored, type);
+    }
+
+    /*@ private behavior
+      @ assignable \nothing;
+      @ ensures (\exists double[] partials; partials != null;
+      @     isAccumulation(stored.values, type, \result, partials));
+      @ signals_only NullPointerException, IllegalStateException;
+      @*/
+    private static /*@ pure @*/ double sumSelected(List<Transaction> stored, /*@ nullable @*/ TransactionType type) {
+        int n = stored.size();
+        if (n < 0) throw new IllegalStateException("Negative transaction list size.");
+        //@ ghost double[] partials = new double[n];
         double total = 0.0;
-        int index = 0;
-        //@ loop_invariant 0 <= index && index <= storedSize;
-        //@ decreases storedSize - index;
-        //@ loop_writes total, index;
-        while (index < storedSize) {
-            Transaction transaction = stored.get(index);
-            if (transaction.getTransactionType() == type) {
-                total += transaction.getAmount();
-            }
-            index++;
+        int i = 0;
+        /*@ loop_invariant 0 <= i && i <= n;
+          @ loop_invariant sameNumber(total, i == 0 ? 0.0 : partials[i-1]);
+          @ loop_invariant (\forall int k; 0 <= k && k < i;
+          @     stored.values[k] != null && sameNumber(partials[k], stored.values[k].transactionType == type
+          @         ? (k == 0 ? 0.0 : partials[k-1]) + stored.values[k].amount
+          @         : (k == 0 ? 0.0 : partials[k-1])));
+          @ loop_writes total, i, partials[*];
+          @ decreases n-i;
+          @*/
+        while (i < n) {
+            Transaction t = stored.get(i);
+            /*@ nullable @*/ TransactionType transactionType = t.getTransactionType();
+            double amount = t.getAmount();
+            if (transactionType == type) total += amount;
+            //@ set partials[i] = total;
+            i++;
         }
+        //@ assert isAccumulation(stored.values, type, total, partials);
         return total;
     }
 }

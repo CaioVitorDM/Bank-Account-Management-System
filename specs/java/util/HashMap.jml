@@ -1,0 +1,59 @@
+package java.util;
+
+public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V>, Cloneable, java.io.Serializable {
+
+    //@ public normal_behavior
+    //@       requires m != null;
+    //@       ensures size() == m.size();
+    //-RAC@   ensures (\forall Object o; ; get(o) == m.get(o));
+    //@ pure
+    public HashMap(Map<? extends K, ? extends V> m);
+
+    @Override
+    public /*@ nullable @*/ V get(/*@ nullable @*/ Object key);
+
+    //@ public normal_behavior
+    //@       ensures size() == 0;
+    //@       ensures entryValues.length == 0;
+    //@       ensures !nullPresent;
+    //-RAC@   ensures (\forall Object o; ; get(o) == null);
+    //@ pure
+    public HashMap();
+
+    // Abstract sequence of mapped values in this HashMap's encounter order.
+    // Aliased values occur once per key; this is a trusted JDK boundary model.
+    //@ public model instance \seq<V> entryValues; in objectState;
+
+    /*@ also public normal_behavior
+      @ ensures \result != null;
+      @ ensures \result.values == entryValues;
+      @ ensures \result.size() == size();
+      @ ensures 0 <= \result.size();
+      @*/
+    public /*@ pure @*/ Collection<V> values();
+
+    /*@ also public normal_behavior
+      @ ensures \result != null && \result.size() >= 0;
+      @ ensures \result.size() == entryValues.length;
+      @ ensures (\forall int k; 0 <= k && k < \result.size(); get(\result.values[k]) == entryValues[k]);
+      @ ensures (\forall nullable V v;; entryValues.contains(v) <==>
+      @     (\exists int i; 0 <= i && i < \result.size(); get(\result.values[i]) == v));
+      @ ensures !nullPresent ==> (\forall int i; 0 <= i && i < \result.size(); \result.values[i] != null);
+      @ ensures !nullPresent ==> (\forall int i, j; 0 <= i && i < j && j < \result.size();
+      @     !\result.values[i].equals(\result.values[j]));
+      @*/
+    public /*@ pure @*/ Set<K> keySet();
+
+    /*@ also public normal_behavior
+      @ requires key != null;
+      @ assignable objectState;
+      @ ensures entryValues.length == _size && 0 <= _size;
+      @ ensures containsKey(key) && get(key) == value;
+      @ ensures nullPresent == \old(nullPresent);
+      @ ensures nullValue == \old(nullValue);
+      @ ensures (\forall \bigint i; 0 <= i && i < entryValues.length;
+      @     entryValues[i] == value || (\exists \bigint j; 0 <= j && j < \old(entryValues.length);
+      @         entryValues[i] == \old(entryValues)[j]));
+      @*/
+    public /*@ nullable @*/ V put(/*@ nullable @*/ K key, /*@ nullable @*/ V value);
+}

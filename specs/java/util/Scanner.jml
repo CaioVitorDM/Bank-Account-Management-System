@@ -1,0 +1,18 @@
+package java.util;
+
+/** Trusted model of the last line consumed by this scanner. */
+public final class Scanner implements Iterator<String>, java.io.Closeable {
+    //@ public model Object _$scannerState;
+    //@ public model nullable String lastLine; in _$scannerState;
+
+    /*@ public behavior
+      @ assignable _$scannerState;
+      @ ensures \result != null && lastLine == \result;
+      @ signals_only NoSuchElementException, IllegalStateException;
+      @*/
+    public String nextLine();
+
+    //@ public normal_behavior
+    //@ assignable _$scannerState;
+    public float nextFloat();
+}

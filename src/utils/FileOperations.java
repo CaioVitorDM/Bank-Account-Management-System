@@ -16,6 +16,10 @@ public class FileOperations {
     // ==================== TRANSACTION OPERATIONS ====================
     
     // Write single transaction
+    /*@ public behavior
+      @ assignable System.out.outputText;
+      @ signals_only RuntimeException;
+      @*/
     //@ skipesc
     public void writeTransactionToFile(Transaction content, String filePath) {
         try {
@@ -35,6 +39,10 @@ public class FileOperations {
         }
     }
     
+    /*@ public behavior
+      @ assignable System.out.outputText;
+      @ signals_only RuntimeException;
+      @*/
     //@ skipesc
     public void writeTransactionToFile(Transaction content) {
         writeTransactionToFile(content, TRANSACTIONS_FILE);

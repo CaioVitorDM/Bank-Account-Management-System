@@ -80,14 +80,14 @@ fi
 SECONDS=0
 # --esc faz a verificação estática; --progress imprime o avanço método a método.
 # --source-path src localiza classes do projeto, que não usa src/main/java.
-"$OPENJML" --esc --progress \
+"$OPENJML" --esc --progress --split= \
   --source-path src \
   "--specs-path=$SCRIPT_DIR/specs:\$SY" \
   --fpreal \
   "${ALVOS[@]}" 2>&1 | tee "$RUN_LOG"
 OPENJML_EXIT="${PIPESTATUS[0]}"
 RUN_DURATION="$SECONDS"
-OPENJML_COMMAND="openjml --esc --progress --source-path src --specs-path '$SCRIPT_DIR/specs:\$SY' --fpreal"
+OPENJML_COMMAND="openjml --esc --progress --split= --source-path src --specs-path '$SCRIPT_DIR/specs:\$SY' --fpreal"
 printf -v ARGUMENTS_DISPLAY ' %q' "${ALVOS[@]}"
 OPENJML_COMMAND+="$ARGUMENTS_DISPLAY"
 

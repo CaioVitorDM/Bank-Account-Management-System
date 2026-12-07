@@ -1,0 +1,13 @@
+package java.time;
+
+// Trusted JDK boundary: see specs/README.md. No calendar algorithm is axiomatized.
+public final class LocalDate implements java.time.temporal.Temporal,
+        java.time.temporal.TemporalAdjuster, java.time.chrono.ChronoLocalDate,
+        java.io.Serializable {
+    /*@ also
+      @ public normal_behavior
+      @ assignable \nothing;
+      @ reads this.*;
+      @*/
+    public /*@ pure @*/ long toEpochDay();
+}

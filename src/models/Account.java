@@ -47,7 +47,7 @@ public abstract class Account {
 
   /*@ public normal_behavior
   @   ensures \result == accountNumber;
-  @ pure
+  @ spec_pure
   @*/
   public String getAccountNumber() {
     return accountNumber;
@@ -62,7 +62,8 @@ public abstract class Account {
 
   /*@ public normal_behavior
   @   ensures \result == customer;
-  @ pure
+  @ reads customer;
+  @ spec_pure
   @*/
   public Customer getCustomer() {
     return customer;
@@ -79,7 +80,9 @@ public abstract class Account {
 
   /*@ public normal_behavior
   @ ensures \result == balance;
-  @ pure
+  @ ensures balance == 0.0 ==> 1.0/\result == 1.0/balance;
+  @ reads balance;
+  @ strictly_pure
   @*/
   public double getBalance() {
     return balance;
@@ -171,7 +174,7 @@ public abstract class Account {
     return "Account{" +
         "accountNumber='" + accountNumber + '\'' +
         ", customer=" + customer.getName() +
-        ", balance=$" + String.format( "%.2f", balance) +
+        ", balance=$" + String.format(java.util.Locale.US, "%.2f", balance) +
         ", status='" + status + '\'' +
         '}';
   }
@@ -181,8 +184,9 @@ public abstract class Account {
 
   /*@ public normal_behavior
   @   ensures \result != null;
-  @ pure
-  @*/
+  @ reads \nothing;
+  @ no_state
+    @*/
   public abstract String getAccountType();
 
   //@ requires amount > 0;
@@ -208,7 +212,7 @@ public abstract class Account {
         "\n   Account Number: " + accountNumber +
         "\n   Customer: " + customer.getName() + " (" + customer.getCustomerType() + ")" +
         "\n   Account Type: " + getAccountType() +
-        "\n   Initial Balance: $" + String.format("%.2f", balance) +
+        "\n   Initial Balance: $" + String.format(java.util.Locale.US, "%.2f", balance) +
         "\n   Status: " + status;
   }
 
@@ -220,7 +224,7 @@ public abstract class Account {
         accountNumber.substring(0, Math.min(6, accountNumber.length())),
         customer.getName().length() > 20 ? customer.getName().substring(0, 17) + "..." : customer.getName(),
         getAccountType(),
-        String.format("%.2f", balance),
+        String.format(java.util.Locale.US, "%.2f", balance),
         status);
   }
 
@@ -232,7 +236,7 @@ public abstract class Account {
         "\n  Account Holder: " + customer.getName() +
         "\n  Customer Type: " + customer.getCustomerType() +
         "\n  Customer ID: " + customer.getCustomerId() +
-        "\n  Current Balance: $" + String.format("%.2f", balance) +
+        "\n  Current Balance: $" + String.format(java.util.Locale.US, "%,.2f", balance) +
         "\n  Status: " + status;
   }
 }
