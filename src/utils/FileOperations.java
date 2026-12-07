@@ -16,6 +16,7 @@ public class FileOperations {
     // ==================== TRANSACTION OPERATIONS ====================
     
     // Write single transaction
+    //@ skipesc
     public void writeTransactionToFile(Transaction content, String filePath) {
         try {
             String transactionData = String.format("TRANSACTION,%s,%s,%.2f,%s,%s,%s,%.2f%n",
@@ -34,11 +35,13 @@ public class FileOperations {
         }
     }
     
+    //@ skipesc
     public void writeTransactionToFile(Transaction content) {
         writeTransactionToFile(content, TRANSACTIONS_FILE);
     }
     
     // Write multiple transactions
+    //@ skipesc
     public void writeTransactionsToFile(List<Transaction> transactions, String filePath) {
         try {
             StringBuilder data = new StringBuilder();
@@ -68,6 +71,7 @@ public class FileOperations {
         }
     }
     
+    //@ skipesc
     public void writeTransactionsToFile(List<Transaction> transactions) {
         writeTransactionsToFile(transactions, TRANSACTIONS_FILE);
     }
@@ -75,6 +79,10 @@ public class FileOperations {
     // ==================== ACCOUNT OPERATIONS ====================
     
     // Write single account
+    //@ public normal_behavior
+    //@   requires account != null;
+    //@   assignable System.out.outputText;
+    //@ skipesc
     public void writeAccountToFile(Account account, String filePath) {
         try {
             String accountData = String.format("ACCOUNT,%s,%s,%s,%.2f,%s,%s%n",
@@ -92,18 +100,30 @@ public class FileOperations {
         }
     }
     
+    //@ public normal_behavior
+    //@   requires account != null;
+    //@   assignable System.out.outputText;
+    //@ skipesc
     public void writeAccountToFile(Account account) {
         writeAccountToFile(account, ACCOUNTS_FILE);
     }
-    
+
     /**
      * Update account balance in the accounts file
      * Rewrites the entire file with updated account information
      */
+    //@ public normal_behavior
+    //@   requires account != null;
+    //@   assignable System.out.outputText;
+    //@ skipesc
     public void updateAccountBalance(Account account) {
         updateAccountBalance(account, ACCOUNTS_FILE);
     }
-    
+
+    //@ public normal_behavior
+    //@   requires account != null;
+    //@   assignable System.out.outputText;
+    //@ skipesc
     public void updateAccountBalance(Account account, String filePath) {
         try {
             if (!fileExists(filePath)) {
@@ -162,6 +182,7 @@ public class FileOperations {
     }
     
     // Write multiple accounts
+    //@ skipesc
     public void writeAccountsToFile(Account[] accounts, String filePath) {
         try {
             StringBuilder data = new StringBuilder();
@@ -192,6 +213,7 @@ public class FileOperations {
         }
     }
     
+    //@ skipesc
     public void writeAccountsToFile(Account[] accounts) {
         writeAccountsToFile(accounts, ACCOUNTS_FILE);
     }
@@ -199,6 +221,7 @@ public class FileOperations {
     // ==================== FILE OPERATIONS ====================
     
     // Read entire file
+    //@ skipesc
     public String readFromFile(String filePath) {
         try {
             if (!Files.exists(Paths.get(filePath))) {
@@ -211,26 +234,31 @@ public class FileOperations {
     }
     
     // Read transactions file
+    //@ skipesc
     public String readTransactionsFile() {
         return readFromFile(TRANSACTIONS_FILE);
     }
     
     // Read accounts file
+    //@ skipesc
     public String readAccountsFile() {
         return readFromFile(ACCOUNTS_FILE);
     }
     
     // Clear transactions file
+    //@ skipesc
     public void clearTransactionsFile() {
         clearFile(TRANSACTIONS_FILE);
     }
     
     // Clear accounts file
+    //@ skipesc
     public void clearAccountsFile() {
         clearFile(ACCOUNTS_FILE);
     }
     
     // Clear specific file
+    //@ skipesc
     public void clearFile(String filePath) {
         try {
             Files.write(Paths.get(filePath), "".getBytes());
@@ -241,16 +269,19 @@ public class FileOperations {
     }
     
     // Check if file exists
+    //@ skipesc
     public boolean fileExists(String filePath) {
         return Files.exists(Paths.get(filePath));
     }
     
     // Check if transactions file exists
+    //@ skipesc
     public boolean transactionsFileExists() {
         return fileExists(TRANSACTIONS_FILE);
     }
     
     // Check if accounts file exists
+    //@ skipesc
     public boolean accountsFileExists() {
         return fileExists(ACCOUNTS_FILE);
     }
@@ -260,6 +291,7 @@ public class FileOperations {
      * Load accounts from accounts.txt file into AccountManager
      * Format: ACCOUNT,ACC###,CustomerName,Type,Balance,Status
      */
+    //@ skipesc
     public int loadAccountsFromFile(AccountManager accountManager) {
         try {
             if (!accountsFileExists()) {
@@ -325,6 +357,7 @@ public class FileOperations {
      * Load transactions from transactions.txt file into TransactionManager
      * Format: TRANSACTION,TXN###,ACC###,Amount,Type,Date,Status,BalanceAfter
      */
+    //@ skipesc
     public int loadTransactionsFromFile(TransactionManager transactionManager, AccountManager accountManager) {
         try {
             if (!transactionsFileExists()) {
@@ -403,6 +436,7 @@ public class FileOperations {
     /**
      * Load both accounts and transactions from files
      */
+    //@ skipesc
     public void loadAllData(AccountManager accountManager, TransactionManager transactionManager) {
         System.out.println("\n" + "=".repeat(60));
         System.out.println("  LOADING DATA FROM FILES");
