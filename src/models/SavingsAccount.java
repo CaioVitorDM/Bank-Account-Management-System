@@ -18,14 +18,47 @@ public class SavingsAccount extends Account{
     //@ public initially modeledMinimumBalance == 500.0;
 
     /*@ public behavior
+      @ requires initialDeposit >= 0;
+      @ requires accountCounter < Integer.MAX_VALUE;
+      @ requires \invariant_for(accountHolder);
       @ assignable \everything;
+      @ ensures this.accountNumber == accountNumber;
+      @ ensures this.customer == accountHolder;
+      @ ensures this.balance == initialDeposit;
+      @ ensures accountCounter == \old(accountCounter) + 1;
       @ ensures modeledInterestRate == 0.035;
       @ ensures modeledMinimumBalance == 500.0;
+      @ also
+      @ public exceptional_behavior
+      @ requires Double.isNaN(initialDeposit) || initialDeposit == Double.POSITIVE_INFINITY
+      @       || initialDeposit == Double.NEGATIVE_INFINITY;
+      @ assignable \nothing;
+      @ signals_only IllegalArgumentException;
       @*/
     public SavingsAccount(String accountNumber, Customer accountHolder, double initialDeposit) {
-        super(accountNumber, AccountType.SAVINGS, accountHolder, initialDeposit);
+        super(accountNumber, AccountType.SAVINGS, accountHolder, requireFiniteInitialDeposit(initialDeposit));
         this.interestRate = 0.035; // 3.5%
         this.minimumBalance = 500.0;
+    }
+
+    /*@ private normal_behavior
+      @ requires !Double.isNaN(value) && value != Double.POSITIVE_INFINITY
+      @       && value != Double.NEGATIVE_INFINITY;
+      @ assignable \nothing;
+      @ ensures \result == value;
+      @ also
+      @ private exceptional_behavior
+      @ requires Double.isNaN(value) || value == Double.POSITIVE_INFINITY
+      @       || value == Double.NEGATIVE_INFINITY;
+      @ assignable \nothing;
+      @ signals_only IllegalArgumentException;
+      @*/
+    private static /*@ pure @*/ double requireFiniteInitialDeposit(double value) {
+        if (Double.isNaN(value) || value == Double.POSITIVE_INFINITY
+                || value == Double.NEGATIVE_INFINITY) {
+            throw new IllegalArgumentException("Initial deposit must be finite.");
+        }
+        return value;
     }
     
     /*@ public normal_behavior
@@ -87,36 +120,64 @@ public class SavingsAccount extends Account{
 
     /*@ also
       @ public behavior
-      @ assignable \everything;
-      @ ensures !(amount <= 0.0);
+      @ assignable balance;
+      @ ensures amount > 0.0 && !Double.isNaN(amount)
+      @      && amount != Double.POSITIVE_INFINITY && amount != Double.NEGATIVE_INFINITY;
+      @ ensures balance == \old(balance) + amount;
+      @ signals (InvalidAmountException exception) balance == \old(balance);
       @ signals_only InvalidAmountException, RuntimeException;
+      @ also
+      @ public exceptional_behavior
+      @ requires Double.isNaN(amount) || amount == Double.POSITIVE_INFINITY
+      @       || amount == Double.NEGATIVE_INFINITY || amount <= 0.0;
+      @ assignable \nothing;
+      @ signals_only InvalidAmountException;
       @*/
     @Override
     public  void deposit(double amount) throws InvalidAmountException {
         synchronized (this){
-            if (amount <= 0) {
+            if (Double.isNaN(amount) || amount == Double.POSITIVE_INFINITY
+                    || amount == Double.NEGATIVE_INFINITY || amount <= 0) {
                 throw new InvalidAmountException("Deposit amount must be positive.");
             }
             checkTransactionLimit(amount);
-            setBalance(getBalance() + amount);
+            double newBalance = getBalance() + amount;
+            if (Double.isNaN(newBalance) || newBalance == Double.POSITIVE_INFINITY
+                    || newBalance == Double.NEGATIVE_INFINITY) {
+                throw new InvalidAmountException("Deposit would result in a non-finite balance.");
+            }
+            setBalance(newBalance);
         }
     }
 
     /*@ also
       @ public behavior
       @ assignable \everything;
-      @ ensures !(amount <= 0.0);
+      @ ensures amount > 0.0 && !Double.isNaN(amount)
+      @      && amount != Double.POSITIVE_INFINITY && amount != Double.NEGATIVE_INFINITY;
+      @ ensures balance == \old(balance) - amount;
       @ signals_only InvalidAmountException, InsufficientfundsException, RuntimeException;
+      @ also
+      @ public exceptional_behavior
+      @ requires Double.isNaN(amount) || amount == Double.POSITIVE_INFINITY
+      @       || amount == Double.NEGATIVE_INFINITY || amount <= 0.0;
+      @ assignable \nothing;
+      @ signals_only InvalidAmountException;
       @*/
     @Override
     public synchronized void withdraw(double amount) throws InsufficientfundsException, InvalidAmountException, OverdraftExceededException {
-        if (amount <= 0) {
+        if (Double.isNaN(amount) || amount == Double.POSITIVE_INFINITY
+                || amount == Double.NEGATIVE_INFINITY || amount <= 0) {
             throw new InvalidAmountException("Withdrawal amount must be positive.");
         }
 
         checkTransactionLimit(amount);
 
         double currentBalance = getBalance();
+        if (Double.isNaN(currentBalance) || currentBalance == Double.POSITIVE_INFINITY
+                || currentBalance == Double.NEGATIVE_INFINITY) {
+            throw new InvalidAmountException("Cannot withdraw from a non-finite balance.");
+        }
 
         // Account methods do not yet specify their effect on Locale.
         //@ assume java.util.Locale.getDefault() != null;
@@ -131,16 +192,25 @@ public class SavingsAccount extends Account{
             setBalance(currentBalance - amount);
         } else {
             double balanceAfterWithdrawal = getBalanceAfterWithdrawal(amount, currentBalance,message);
+            if (Double.isNaN(balanceAfterWithdrawal) || balanceAfterWithdrawal == Double.POSITIVE_INFINITY
+                    || balanceAfterWithdrawal == Double.NEGATIVE_INFINITY) {
+                throw new InvalidAmountException("Withdrawal would result in a non-finite balance.");
+            }
             setBalance(balanceAfterWithdrawal);
         }
     }
 
-    /*@ private behavior
-      @ assignable \everything;
+    /*@ private normal_behavior
+      @ requires !(currentBalance - amount < minimumBalance);
+      @ assignable \nothing;
       @ ensures !(\result < minimumBalance);
       @ ensures \result == currentBalance - amount
       @      || (Double.isNaN(\result) && Double.isNaN(currentBalance - amount));
-      @ signals_only InsufficientfundsException, RuntimeException;
+      @ also
+      @ private exceptional_behavior
+      @ requires currentBalance - amount < minimumBalance;
+      @ assignable \nothing;
+      @ signals_only InsufficientfundsException;
       @*/
     private double getBalanceAfterWithdrawal(double amount, double currentBalance, String message) throws InsufficientfundsException {
         double balanceAfterWithdrawal = currentBalance - amount;
@@ -160,10 +230,22 @@ public class SavingsAccount extends Account{
         return balanceAfterWithdrawal;
     }
 
-    public double calculateInterest() {
+    /*@ public normal_behavior
+      @ assignable \nothing;
+      @ ensures \result == balance * (modeledInterestRate / 12.0)
+      @      || (Double.isNaN(\result)
+      @          && Double.isNaN(balance * (modeledInterestRate / 12.0)));
+      @*/
+    public /*@ pure @*/ double calculateInterest() {
         return getBalance() * (interestRate / 12);
     }
     
+    /*@ public behavior
+      @ assignable \everything;
+      @ ensures balance == \old(balance)
+      @      || balance == \old(balance) + \old(calculateInterest());
+      @ signals_only RuntimeException;
+      @*/
     public void applyMonthlyInterest() {
         double monthlyInterest = calculateInterest();
         try {

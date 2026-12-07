@@ -7,7 +7,11 @@ public class RegularCustomer extends Customer {
     private static final double TRANSACTION_LIMIT = 10000.0;
 
     /*@ public behavior
+      @ requires age < MIN_AGE || age > MAX_AGE || customerCount < Integer.MAX_VALUE;
       @ assignable \everything;
+      @ ensures this.name == name && this.age == age;
+      @ ensures this.address == address && this.contact == contact;
+      @ ensures this.role == Role.CUSTOMER;
       @ signals_only RuntimeException;
       @*/
     public RegularCustomer(String name, int age, String address, String contact) {

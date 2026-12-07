@@ -6,7 +6,11 @@ import models.enums.Role;
 public class ManagerCustomer extends Customer {
 
     /*@ public behavior
+      @ requires age < MIN_AGE || age > MAX_AGE || customerCount < Integer.MAX_VALUE;
       @ assignable \everything;
+      @ ensures this.name == name && this.age == age;
+      @ ensures this.address == address && this.contact == contact;
+      @ ensures this.role == Role.MANAGER;
       @ signals_only RuntimeException;
       @*/
     public ManagerCustomer(String name, int age, String address, String contact) {

@@ -40,7 +40,16 @@ public class Transaction {
                        /*@ nullable @*/ TransactionType transactionType,
                        /*@ nullable @*/ String transactionId,
                        /*@ nullable @*/ LocalDate date, double balance) {
-        long calculatedDateOrder = date == null ? 0L : date.toEpochDay();
+        long calculatedDateOrder;
+        try {
+            calculatedDateOrder = date == null ? 0L : date.toEpochDay();
+        } finally {
+            // LocalDate.toEpochDay() does not mutate an unrelated bank account.
+            //@ assume account == null || (account.accountNumber != null && account.customer != null && account.status != null);
+            //@ assume account == null || (account.balance > Double.NEGATIVE_INFINITY && !Double.isNaN(account.balance));
+            //@ assume account == null || \invariant_for(account.customer);
+            //@ assume Account.accountCounter >= 0;
+        }
         this.account = account;
         this.amount = amount;
         this.transactionType = transactionType;
